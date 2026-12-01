@@ -1,0 +1,2978 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>นิ้วพริ้ว (NiewPriw) - โปรแกรมฝึกพิมพ์สัมผัสภาษาไทย 20 บทเรียน & ด่านพิเศษ</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <!-- Firebase App & Cloud Firestore SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <style>
+    :root {
+      --bg: #f0f7ff;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --primary-light: #eff6ff;
+      --success: #10b981;
+      --error: #ef4444;
+      --warning: #f59e0b;
+      --text: #1e293b;
+      --muted: #64748b;
+      --font-thai: 'Sarabun', 'TH Sarabun New', 'Tahoma', sans-serif;
+    }
+    * { box-sizing: border-box; font-family: var(--font-thai); }
+    body {
+      margin: 0;
+      background: linear-gradient(135deg, #e0f2fe 0%, #f3e8ff 100%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+    }
+
+    /* Login Screen */
+    .login-screen {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border-radius: 26px;
+      padding: 32px 28px;
+      box-shadow: 0 18px 40px rgba(37, 99, 235, 0.12);
+      margin: auto;
+      text-align: center;
+    }
+    .login-logo {
+      width: 72px;
+      height: 72px;
+      border-radius: 22px;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      color: white;
+      font-size: 2.3rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 14px;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);
+    }
+    .login-screen h1 { margin: 0; font-size: 1.7rem; color: var(--primary); }
+    .login-sub { color: var(--muted); font-size: 0.96rem; margin: 4px 0 22px; }
+    .form-group { text-align: left; margin-bottom: 14px; }
+    .form-group label { display: block; font-weight: 700; font-size: 0.95rem; margin-bottom: 5px; color: var(--text); }
+    .form-control {
+      width: 100%;
+      padding: 10px 14px;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      font-size: 1rem;
+      transition: border-color 0.2s;
+    }
+    .form-control:focus { outline: none; border-color: var(--primary); }
+    .login-error {
+      background: #fef2f2;
+      color: var(--error);
+      border: 1px solid #fecaca;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+      display: none;
+    }
+    .login-hint {
+      margin-top: 16px;
+      padding: 10px;
+      background: #f8fafc;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      border: 1px dashed #cbd5e1;
+    }
+
+    /* Main App Wrapper */
+    .page-wrapper {
+      width: 100%;
+      max-width: 1240px;
+      display: none;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .app-layout {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 315px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 920px) {
+      .app-layout { grid-template-columns: 1fr; }
+    }
+
+    /* Sidebar Curriculum & Top Profile */
+    .sidebar {
+      background: var(--card);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.06);
+      max-height: calc(100vh - 32px);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar-profile {
+      background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+      border: 1.5px solid #dbeafe;
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .profile-row-main { display: flex; align-items: center; gap: 11px; }
+    .avatar-circle {
+      width: 48px;
+      height: 48px;
+      min-width: 48px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      box-shadow: 0 4px 10px rgba(59, 130, 246, 0.25);
+    }
+    .profile-info { flex: 1; min-width: 0; }
+    .profile-display-name {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .profile-meta-sub { font-size: 0.8rem; color: var(--muted); }
+    .rank-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      margin-top: 4px;
+      max-width: 100%;
+    }
+    .tier-1 { background: #ecfdf5; color: #047857; border: 1.5px solid #6ee7b7; }
+    .tier-2 { background: #eff6ff; color: #1d4ed8; border: 1.5px solid #93c5fd; }
+    .tier-3 { background: #fef2f2; color: #b91c1c; border: 1.5px solid #fca5a5; }
+    .tier-4 { background: #fffbeb; color: #b45309; border: 1.5px solid #fcd34d; }
+    .tier-gow { background: linear-gradient(135deg, #450a0a, #991b1b); color: #fef08a; border: 1.5px solid #f59e0b; }
+    .tier-0 { background: #f1f5f9; color: #475569; border: 1.5px solid #cbd5e1; }
+
+    /* Class Top 1-3 Medal Box in Profile */
+    .class-medal-box {
+      margin-top: 8px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 0.83rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .medal-gold { background: #fef9c3; color: #854d0e; border: 1.5px solid #facc15; }
+    .medal-silver { background: #f1f5f9; color: #334155; border: 1.5px solid #94a3b8; }
+    .medal-bronze { background: #ffedd5; color: #9a3412; border: 1.5px solid #fb923c; }
+
+    .profile-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid #dbeafe;
+    }
+    .btn-mini {
+      flex: 1;
+      padding: 6px 8px;
+      border-radius: 9px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid #cbd5e1;
+      background: white;
+      color: var(--text);
+      transition: all 0.15s;
+    }
+    .btn-mini:hover { background: #f1f5f9; }
+    .btn-mini.admin-btn { background: var(--primary); color: white; border-color: var(--primary); }
+    .btn-mini.admin-btn:hover { background: var(--primary-dark); }
+    .btn-mini.logout-btn { color: var(--error); border-color: #fecaca; background: #fff1f2; }
+
+    .sidebar-header {
+      border-bottom: 2px solid #f1f5f9;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+    }
+    .sidebar-header h2 { margin: 0; font-size: 1.25rem; font-weight: 700; color: var(--primary); }
+    .overall-progress { font-size: 0.86rem; color: var(--muted); margin-top: 3px; }
+    .lesson-list {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 4px;
+      flex: 1;
+    }
+    .lesson-item {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1.5px solid #e2e8f0;
+      background: #f8fafc;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .lesson-item:hover:not(.locked) { border-color: var(--primary); background: #fff; }
+    .lesson-item.active { background: var(--primary); color: white; border-color: var(--primary); }
+    .lesson-item.locked {
+      opacity: 0.45;
+      background: #f1f5f9;
+      border-color: #e2e8f0;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+    .lesson-item .l-title { font-size: 0.95rem; font-weight: 700; display: block; }
+    .lesson-item .l-keys { font-size: 0.83rem; opacity: 0.9; }
+    .lesson-stars { font-size: 0.82rem; white-space: nowrap; }
+
+    /* Special Stages Button under Lesson 20 */
+    .special-btn-wrap {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 2px solid #f1f5f9;
+    }
+    .btn-special-stages {
+      width: 100%;
+      padding: 12px 14px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #f59e0b 0%, #ec4899 50%, #4f46e5 100%);
+      color: white;
+      font-size: 1.05rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(236, 72, 153, 0.28);
+      transition: transform 0.15s, box-shadow 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-special-stages:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 22px rgba(236, 72, 153, 0.36);
+    }
+
+    /* Main Workspace & Admin Panel */
+    .main-card {
+      background: var(--card);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.06);
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .lesson-badge {
+      background: var(--primary-light);
+      color: var(--primary);
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      display: inline-block;
+    }
+    .lesson-badge.special {
+      background: #fce7f3;
+      color: #be185d;
+    }
+    .main-title { margin: 4px 0 0; font-size: 1.45rem; font-weight: 700; }
+
+    /* Special Stage Image Banner */
+    .special-banner-box {
+      display: none;
+      margin-bottom: 14px;
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 10px;
+      text-align: center;
+    }
+    .special-banner-box img {
+      max-height: 190px;
+      max-width: 100%;
+      border-radius: 12px;
+      object-fit: contain;
+    }
+
+    /* 3 Sub-stages Tabs */
+    .substage-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+      background: #f1f5f9;
+      padding: 6px;
+      border-radius: 16px;
+    }
+    .stage-tab {
+      border: none;
+      background: transparent;
+      padding: 10px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--muted);
+      transition: all 0.2s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .stage-tab.active { background: white; color: var(--primary); box-shadow: 0 3px 10px rgba(0,0,0,0.06); }
+    .stage-tab.completed { color: var(--success); }
+    .stage-sub { font-size: 0.84rem; font-weight: 500; }
+
+    /* Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .stat-box {
+      background: #f8fafc;
+      border-radius: 14px;
+      padding: 10px;
+      text-align: center;
+      border: 1px solid #e2e8f0;
+    }
+    .stat-val { font-size: 1.55rem; font-weight: 700; color: var(--primary); }
+    .stat-label { font-size: 0.88rem; color: var(--muted); font-weight: 600; }
+
+    /* Guide & Typing Box */
+    .guide-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #eff6ff;
+      padding: 10px 16px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      font-weight: 700;
+      font-size: 1.02rem;
+      color: var(--primary);
+    }
+    .typing-box {
+      background: #f8fafc;
+      border: 3px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 22px;
+      font-size: 2.15rem;
+      font-weight: 600;
+      line-height: 1.9;
+      letter-spacing: 2px;
+      min-height: 126px;
+      margin-bottom: 16px;
+      user-select: none;
+      word-break: break-word;
+      cursor: text;
+    }
+    .typing-box.focused { border-color: var(--primary); background: #fff; }
+    .char { border-radius: 4px; padding: 0 2px; }
+    .char.correct { color: var(--success); }
+    .char.wrong { background: #fee2e2; color: var(--error); text-decoration: line-through; }
+    .char.current {
+      background: #dbeafe;
+      color: var(--primary);
+      border-bottom: 4px solid var(--primary);
+      animation: blink 1s infinite;
+    }
+    @keyframes blink { 50% { border-color: transparent; } }
+
+    /* Virtual Keyboard */
+    .keyboard {
+      background: #e2e8f0;
+      padding: 12px;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      user-select: none;
+    }
+    .kb-row { display: flex; justify-content: center; gap: 5px; }
+    .key {
+      width: 52px;
+      height: 50px;
+      background: white;
+      border-radius: 9px;
+      box-shadow: 0 3px 0 #94a3b8;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      font-weight: 700;
+      transition: transform 0.08s;
+    }
+    .key .shift-char { font-size: 0.78rem; color: var(--muted); align-self: flex-end; padding-right: 6px; line-height: 1; }
+    .key .main-char { font-size: 1.15rem; line-height: 1.2; }
+    .key.home-key { border-bottom: 3px solid var(--warning); }
+    .key.space { width: 300px; }
+    .key.shift { width: 102px; font-size: 0.92rem; }
+    .key.target {
+      transform: translateY(-2px);
+      outline: 2px solid #0f172a;
+    }
+    .key.pressed { transform: translateY(2px); box-shadow: 0 1px 0 #94a3b8; background: #dbeafe !important; }
+    .key.wrong-press { background: #fecaca !important; box-shadow: 0 1px 0 #ef4444; }
+
+    .legend {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; margin-right: 4px; vertical-align: middle; }
+
+    /* Special Stages Modal (Grid 3 per row) */
+    .special-modal-box {
+      background: white;
+      border-radius: 26px;
+      max-width: 1020px;
+      width: 100%;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.28);
+      text-align: left;
+    }
+    .special-modal-header {
+      background: linear-gradient(135deg, #f59e0b 0%, #ec4899 50%, #4f46e5 100%);
+      color: white;
+      padding: 20px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .special-modal-header h2 { margin: 0; font-size: 1.5rem; }
+    .special-modal-header p { margin: 2px 0 0; font-size: 0.92rem; opacity: 0.92; }
+    .special-grid-3 {
+      padding: 22px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      background: #f8fafc;
+    }
+    @media (max-width: 860px) {
+      .special-grid-3 { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 560px) {
+      .special-grid-3 { grid-template-columns: 1fr; }
+    }
+    .sp-card {
+      background: white;
+      border-radius: 20px;
+      border: 2px solid #e2e8f0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.05);
+      transition: transform 0.16s, box-shadow 0.16s;
+    }
+    .sp-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 24px rgba(0,0,0,0.1);
+    }
+    .sp-cover-img {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+      display: block;
+    }
+    .sp-cover-grad {
+      width: 100%;
+      height: 150px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3.2rem;
+      color: white;
+    }
+    .sp-card-body { padding: 14px 16px; }
+    .sp-card-title { margin: 0 0 6px; font-size: 1.1rem; font-weight: 800; color: var(--text); }
+    .sp-card-desc {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      line-height: 1.45;
+    }
+    .sp-card-footer { padding: 0 16px 16px; }
+    .sp-play-btn {
+      width: 100%;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 12px;
+      color: white;
+      font-weight: 800;
+      font-size: 0.98rem;
+      cursor: pointer;
+    }
+
+    /* Admin Settings View */
+    .admin-panel { display: none; }
+    .admin-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: #f1f5f9;
+      padding: 6px;
+      border-radius: 14px;
+      margin-bottom: 18px;
+    }
+    .admin-tab-btn {
+      flex: 1;
+      min-width: 135px;
+      padding: 10px 10px;
+      border: none;
+      background: transparent;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .admin-tab-btn.active { background: white; color: var(--primary); box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+
+    .add-forms-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    .add-forms-grid.single-col {
+      grid-template-columns: 1fr;
+      max-width: 540px;
+    }
+    @media (max-width: 760px) { .add-forms-grid { grid-template-columns: 1fr; } }
+    .form-card {
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 18px;
+    }
+    .form-card h3 { margin: 0 0 12px; color: var(--primary); font-size: 1.15rem; }
+    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .filter-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+      background: #f8fafc;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.94rem;
+    }
+    th {
+      background: #eff6ff;
+      color: var(--primary);
+      font-weight: 700;
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 2px solid #dbeafe;
+      white-space: nowrap;
+    }
+    td {
+      padding: 7px 10px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: middle;
+    }
+    tr:hover td { background: #f8fafc; }
+    .cell-input {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      background: transparent;
+      font-size: 0.94rem;
+      color: var(--text);
+    }
+    .cell-input:hover:not(:disabled) { border-color: #cbd5e1; background: #fff; }
+    .cell-input:focus { outline: none; border-color: var(--primary); background: #fff; box-shadow: 0 0 0 2px #dbeafe; }
+    .cell-input:disabled { opacity: 0.75; cursor: not-allowed; }
+    .role-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .role-teacher { background: #fef3c7; color: #b45309; }
+    .role-student { background: #dbeafe; color: #1d4ed8; }
+    .btn-del {
+      background: #fee2e2;
+      color: var(--error);
+      border: none;
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-del:hover { background: #fecaca; }
+    .btn-view-ind {
+      background: #eff6ff;
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-view-ind:hover { background: var(--primary); color: white; }
+
+    /* INDIVIDUAL REPORT SHEET */
+    .report-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #f8fafc;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      margin-bottom: 16px;
+    }
+    .report-sheet {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 26px 28px;
+    }
+    .report-letterhead {
+      text-align: center;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+    .school-logo-box {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 6px;
+    }
+    .school-logo-img {
+      width: 78px;
+      height: auto;
+      max-height: 92px;
+      object-fit: contain;
+      border-radius: 8px;
+    }
+    .report-main-heading {
+      margin: 4px 0 2px;
+      font-size: 1.32rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .report-sub-heading {
+      margin: 0;
+      font-size: 0.96rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .report-top-split {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 760px) {
+      .report-top-split { grid-template-columns: 1fr; }
+    }
+    .report-info-card {
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .report-info-card h4 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+      color: var(--primary);
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 6px;
+    }
+    .stu-detail-row { display: flex; align-items: center; gap: 12px; }
+    .stu-avatar-lg {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      background: #dbeafe;
+      color: var(--primary);
+      font-size: 1.7rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .stu-detail-text p { margin: 2px 0; font-size: 0.95rem; }
+    .summary-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 0.92rem;
+    }
+    .summary-item {
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 7px 10px;
+    }
+    .summary-item span { display: block; font-size: 0.8rem; color: var(--muted); }
+    .summary-item strong { font-size: 1rem; color: var(--text); }
+    .report-table th {
+      background: #f1f5f9;
+      color: var(--text);
+      border: 1px solid #cbd5e1;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+    }
+    .report-table td {
+      border: 1px solid #e2e8f0;
+      padding: 7px 10px;
+      font-size: 0.88rem;
+    }
+    .report-signature {
+      margin-top: 26px;
+      display: flex;
+      justify-content: flex-end;
+      padding-right: 20px;
+    }
+    .sig-box { text-align: center; font-size: 0.95rem; line-height: 1.7; }
+    .report-bottom-actions {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+    .btn-pdf {
+      background: #dc2626;
+      color: white;
+      border: none;
+      padding: 11px 22px;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-pdf:hover { background: #b91c1c; }
+    .btn-print {
+      background: #0f172a;
+      color: white;
+      border: none;
+      padding: 11px 22px;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-print:hover { background: #334155; }
+
+    /* Bottom Lesson Achievements Section */
+    .achievement-card {
+      background: var(--card);
+      border-radius: 22px;
+      padding: 20px 22px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.06);
+    }
+    .stage-ranks-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stage-ranks-title { font-size: 1.12rem; font-weight: 700; margin: 0; color: var(--text); }
+    .mini-stats { display: flex; gap: 12px; font-size: 0.92rem; font-weight: 700; color: var(--muted); }
+    .mini-stats span b { color: var(--primary); }
+    .stage-ranks-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 8px;
+    }
+    .stage-rank-item {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 8px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+    }
+    .stage-rank-badge {
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      white-space: nowrap;
+    }
+
+    footer {
+      text-align: center;
+      padding: 12px 0 6px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    /* Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-content {
+      background: white;
+      padding: 26px;
+      border-radius: 24px;
+      text-align: center;
+      max-width: 480px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    }
+    .badge { font-size: 3.4rem; margin: 4px 0; }
+    .mistake-box {
+      background: #fff1f2;
+      border: 1px solid #fecdd3;
+      border-radius: 14px;
+      padding: 12px;
+      margin-top: 12px;
+      text-align: left;
+    }
+    .mistake-title {
+      font-weight: 700;
+      color: #be123c;
+      font-size: 0.98rem;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .mistake-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .mistake-tag {
+      background: white;
+      border: 1px solid #fda4af;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 0.95rem;
+      color: #881337;
+    }
+    .mistake-tag b { color: var(--error); font-size: 1.15rem; }
+    .btn-group { display: flex; gap: 10px; justify-content: center; margin-top: 18px; }
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-secondary {
+      background: #f1f5f9;
+      color: var(--text);
+      border: 1px solid #cbd5e1;
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #hidden-input { position: absolute; opacity: 0; pointer-events: none; }
+
+    /* Print Media Query */
+    @media print {
+      body { background: white !important; padding: 0 !important; }
+      .sidebar, .top-bar, .admin-tabs, .report-toolbar, .report-bottom-actions, .achievement-card, footer, .no-print {
+        display: none !important;
+      }
+      .page-wrapper, .app-layout, .main-card, .admin-panel {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .report-sheet {
+        border: 1.5px solid #cbd5e1 !important;
+        border-radius: 16px !important;
+        padding: 20px 24px !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- 1. LOGIN SCREEN -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-logo">⌨️</div>
+  <h1>นิ้วพริ้ว (NiewPriw)</h1>
+  <div class="login-sub">ระบบฝึกพิมพ์สัมผัสภาษาไทยสำหรับนักเรียนและครู</div>
+
+  <div class="login-error" id="loginError">รหัสผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง</div>
+
+  <form onsubmit="handleLogin(event)">
+    <div class="form-group">
+      <label>รหัสนักเรียน / รหัสครู (Username)</label>
+      <input type="text" id="loginUser" class="form-control" placeholder="กรอกรหัสประจำตัว..." required>
+    </div>
+    <div class="form-group">
+      <label>รหัสผ่าน (Password)</label>
+      <input type="password" id="loginPass" class="form-control" placeholder="กรอกรหัสผ่าน..." required>
+    </div>
+    <button type="submit" class="btn-primary" style="width:100%; padding:12px; font-size:1.08rem; margin-top:6px;">
+      เข้าสู่ระบบ 🚀
+    </button>
+  </form>
+
+  <div style="margin-top:16px; font-size:0.88rem; color:var(--muted); font-weight:600;">created by Kroeklit Mekdee</div>
+</div>
+
+<!-- 2. MAIN APPLICATION -->
+<div class="page-wrapper" id="appWrapper">
+  <div class="app-layout">
+    <!-- Sidebar: Profile on Top + 20 Lessons + Special Stages Button -->
+    <aside class="sidebar">
+      <div class="sidebar-profile">
+        <div class="profile-row-main">
+          <div class="avatar-circle" id="profileAvatar">⌨️</div>
+          <div class="profile-info">
+            <div class="profile-display-name" id="profileDisplayName">-</div>
+            <div class="profile-meta-sub" id="profileMetaSub">-</div>
+            <div id="overallRankBadge" class="rank-pill tier-0">ยังไม่จัดอันดับ</div>
+          </div>
+        </div>
+        <div id="profileMedalContainer" style="display:none;"></div>
+
+        <div class="profile-actions">
+          <button class="btn-mini admin-btn" id="adminToggleBtn" style="display:none;" onclick="toggleAdminView()">⚙️ ตั้งค่า</button>
+          <button class="btn-mini logout-btn" onclick="handleLogout()">🚪 ออกจากระบบ</button>
+        </div>
+      </div>
+
+      <div class="sidebar-header">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+          <h2>⌨️ นิ้วพริ้ว (NiewPriw)</h2>
+          <span id="cloudSyncBadge" style="font-size:0.75rem; font-weight:700; padding:2px 8px; border-radius:999px; background:#fef3c7; color:#b45309;">🟠 ออฟไลน์</span>
+        </div>
+        <div class="overall-progress" id="overallProgress">ปลดล็อกแล้ว 1 / 20 บทเรียน</div>
+      </div>
+      <div class="lesson-list" id="lessonList"></div>
+
+      <!-- ปุ่มด่านพิเศษ วางใต้บทที่ 20 -->
+      <div class="special-btn-wrap">
+        <button class="btn-special-stages" onclick="openSpecialStagesModal()">
+          ✨ ด่านพิเศษ ✨
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Area: Typing Practice OR Admin Settings -->
+    <main class="main-card">
+      <!-- A. TYPING PRACTICE VIEW -->
+      <div id="typingWorkspace">
+        <div class="top-bar">
+          <div>
+            <span class="lesson-badge" id="lessonBadge">บทที่ 1 จาก 20</span>
+            <h1 class="main-title" id="lessonTitle">แป้นเหย้ามือซ้าย (ฟ ห ก ด)</h1>
+          </div>
+          <button class="btn-secondary" onclick="resetStage()">🔄 เริ่มด่านย่อยใหม่</button>
+        </div>
+
+        <div class="substage-tabs" id="substageTabs"></div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-val" id="wpmVal">0</div>
+            <div class="stat-label">ความเร็ว (คำ/นาที)</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="accVal">100%</div>
+            <div class="stat-label">ความแม่นยำ</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="errVal" style="color:var(--error);">0</div>
+            <div class="stat-label">พิมพ์ผิด (ตัว)</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="timeVal">0s</div>
+            <div class="stat-label">เวลาที่ใช้</div>
+          </div>
+        </div>
+
+        <div class="guide-bar">
+          <span id="fingerHint">👆 วางนิ้วบนแป้นเหย้า (ฟ ห ก ด - ่ า ส ว)</span>
+          <span id="nextKeyBadge">ตัวถัดไป: -</span>
+        </div>
+
+        <div class="typing-box focused" id="typingBox" onclick="focusInput()"></div>
+        <input type="text" id="hidden-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+
+        <div class="keyboard" id="keyboard"></div>
+
+        <div class="legend">
+          <span><i class="dot" style="background:#f87171"></i>นิ้วก้อย</span>
+          <span><i class="dot" style="background:#fb923c"></i>นิ้วนาง</span>
+          <span><i class="dot" style="background:#facc15"></i>นิ้วกลาง</span>
+          <span><i class="dot" style="background:#4ade80"></i>นิ้วชี้ (ซ้าย)</span>
+          <span><i class="dot" style="background:#38bdf8"></i>นิ้วชี้ (ขวา)</span>
+          <span><i class="dot" style="background:#a78bfa"></i>นิ้วโป้ง (วรรค)</span>
+        </div>
+      </div>
+
+      <!-- B. ADMIN SETTINGS VIEW -->
+      <div class="admin-panel" id="adminWorkspace">
+        <div class="top-bar">
+          <div>
+            <span class="lesson-badge" id="adminRoleHeaderBadge">สำหรับผู้ดูแลระบบ</span>
+            <h1 class="main-title">⚙️ การตั้งค่าและจัดการข้อมูลผู้เรียน</h1>
+          </div>
+          <button class="btn-secondary" onclick="toggleAdminView(false)">⬅️ กลับหน้าฝึกพิมพ์</button>
+        </div>
+
+        <!-- Tabs: 1. เพิ่มผู้ใช้งาน | 2. แสดงข้อมูลการฝึก | 3. รายงานข้อมูลรายบุคคล | 4. ตารางข้อมูลครูและนักเรียน | 5. จัดการด่านพิเศษ -->
+        <div class="admin-tabs">
+          <button class="admin-tab-btn active" id="adTab-0" onclick="switchAdminTab(0)">1. เพิ่มผู้ใช้งาน</button>
+          <button class="admin-tab-btn" id="adTab-1" onclick="switchAdminTab(1)">2. แสดงข้อมูลการฝึก</button>
+          <button class="admin-tab-btn" id="adTab-2" onclick="switchAdminTab(2)">3. รายงานรายบุคคล</button>
+          <button class="admin-tab-btn" id="adTab-3" onclick="switchAdminTab(3)">4. ตารางครู/นักเรียน</button>
+          <button class="admin-tab-btn" id="adTab-4" onclick="switchAdminTab(4)">5. จัดการด่านพิเศษ</button>
+        </div>
+
+        <!-- Tab 1 (index 0): Add Users -->
+        <div id="adminSec-0">
+          <div class="add-forms-grid" id="addFormsGrid">
+            <div class="form-card">
+              <h3>🎓 เพิ่มรายชื่อนักเรียน</h3>
+              <form onsubmit="addStudentUser(event)">
+                <div class="form-group">
+                  <label>รหัสนักเรียน (ใช้เป็นรหัสผ่านเริ่มต้น)</label>
+                  <input type="text" id="stuIdInput" class="form-control" placeholder="เช่น 10002" required>
+                </div>
+                <div class="form-group">
+                  <label>ชื่อ - นามสกุล</label>
+                  <input type="text" id="stuNameInput" class="form-control" placeholder="เช่น เด็กชายรักเรียน ขยันยิ่ง" required>
+                </div>
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label>ระดับชั้น</label>
+                    <select id="stuGradeInput" class="form-control">
+                      <option value="ป.1">ป.1</option>
+                      <option value="ป.2">ป.2</option>
+                      <option value="ป.3">ป.3</option>
+                      <option value="ป.4" selected>ป.4</option>
+                      <option value="ป.5">ป.5</option>
+                      <option value="ป.6">ป.6</option>
+                      <option value="ม.1">ม.1</option>
+                      <option value="ม.2">ม.2</option>
+                      <option value="ม.3">ม.3</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>เลขที่</label>
+                    <input type="number" id="stuNoInput" class="form-control" min="1" max="99" placeholder="เช่น 1" required>
+                  </div>
+                </div>
+                <button type="submit" class="btn-primary" style="width:100%;">➕ บันทึกรายชื่อนักเรียน</button>
+              </form>
+            </div>
+
+            <!-- Admin Only: Add Assistant Teacher -->
+            <div class="form-card" id="addTeacherCard">
+              <h3>👩‍🏫 เพิ่มรายชื่อครูผู้ช่วย (เฉพาะ Admin)</h3>
+              <form onsubmit="addTeacherUser(event)">
+                <div class="form-group">
+                  <label>รหัสครู (ใช้เป็นรหัสผ่านเริ่มต้น)</label>
+                  <input type="text" id="teaIdInput" class="form-control" placeholder="เช่น T001" required>
+                </div>
+                <div class="form-group">
+                  <label>ชื่อ - นามสกุล</label>
+                  <input type="text" id="teaNameInput" class="form-control" placeholder="เช่น นางสาวใจดี มีเมตตา" required>
+                </div>
+                <p style="font-size:0.88rem; color:var(--muted); margin: 12px 0 22px;">
+                  * ผู้ใช้ระดับครูสามารถเพิ่มรายชื่อนักเรียน จัดการด่านพิเศษ และดูรายงานผลการฝึกพิมพ์ของนักเรียนได้
+                </p>
+                <button type="submit" class="btn-primary" style="width:100%;">➕ บันทึกรายชื่อครูผู้ช่วย</button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2 (index 1): Training Data Overview -->
+        <div id="adminSec-1" style="display:none;">
+          <div class="filter-bar">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <strong>กรองตามระดับชั้น:</strong>
+              <select id="trainingFilter" class="form-control" style="width:auto; padding:6px 12px;" onchange="renderTrainingTable()">
+                <option value="ALL">นักเรียนทั้งหมด</option>
+                <option value="ป.1">ป.1</option>
+                <option value="ป.2">ป.2</option>
+                <option value="ป.3">ป.3</option>
+                <option value="ป.4">ป.4</option>
+                <option value="ป.5">ป.5</option>
+                <option value="ป.6">ป.6</option>
+                <option value="ม.1">ม.1</option>
+                <option value="ม.2">ม.2</option>
+                <option value="ม.3">ม.3</option>
+              </select>
+            </div>
+            <span style="font-size:0.86rem; color:var(--muted);">📊 คลิกปุ่ม "ดูรายบุคคล" เพื่อออกรายงานผลการฝึก</span>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>รหัสนักเรียน</th>
+                  <th>ชื่อ - นามสกุล</th>
+                  <th>ระดับชั้น</th>
+                  <th>เลขที่</th>
+                  <th>บทเรียนที่ปลดล็อก</th>
+                  <th>ความเร็วสูงสุด</th>
+                  <th>ระดับฉายา</th>
+                  <th style="text-align:center;">รายงาน</th>
+                </tr>
+              </thead>
+              <tbody id="trainingTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tab 3 (index 2): Individual Student Report -->
+        <div id="adminSec-2" style="display:none;">
+          <div class="report-toolbar no-print">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <button class="btn-secondary" style="padding:6px 12px; font-size:0.9rem;" onclick="switchAdminTab(1)">⬅️ กลับหน้ารวม</button>
+              <strong>เลือกนักเรียน:</strong>
+              <select id="indGradeSelect" class="form-control" style="width:auto; padding:6px 10px;" onchange="populateIndividualStudentDropdown()">
+                <option value="ALL">ทุกชั้น</option>
+                <option value="ป.1">ป.1</option>
+                <option value="ป.2">ป.2</option>
+                <option value="ป.3">ป.3</option>
+                <option value="ป.4">ป.4</option>
+                <option value="ป.5">ป.5</option>
+                <option value="ป.6">ป.6</option>
+                <option value="ม.1">ม.1</option>
+                <option value="ม.2">ม.2</option>
+                <option value="ม.3">ม.3</option>
+              </select>
+              <select id="indStudentSelect" class="form-control" style="width:auto; min-width:220px; padding:6px 10px;" onchange="renderIndividualReport(this.value)"></select>
+            </div>
+            <div>
+              <label class="btn-secondary" style="padding:6px 12px; font-size:0.86rem; cursor:pointer; display:inline-block;">
+                🖼️ เปลี่ยนรูปโลโก้โรงเรียน
+                <input type="file" accept="image/*" style="display:none;" onchange="handleLogoUpload(event)">
+              </label>
+            </div>
+          </div>
+
+          <div class="report-sheet" id="printableReportArea">
+            <div class="report-letterhead">
+              <div class="school-logo-box" id="schoolLogoContainer"></div>
+              <h2 class="report-main-heading">รายงานผลการฝึกทักษะการพิมพ์สัมผัสภาษาไทย (โปรแกรมนิ้วพริ้ว)</h2>
+              <p class="report-sub-heading">โรงเรียนวัดพระธาตุ สำนักงานเขตพื้นที่การศึกษาประถมศึกษาสุพรรณบุรี เขต ๑</p>
+            </div>
+
+            <div class="report-top-split">
+              <div class="report-info-card">
+                <h4>👤 ข้อมูลนักเรียน</h4>
+                <div class="stu-detail-row">
+                  <div class="stu-avatar-lg" id="repStuAvatar">🎓</div>
+                  <div class="stu-detail-text">
+                    <p><strong style="font-size:1.08rem;" id="repStuName">-</strong></p>
+                    <p>รหัสนักเรียน: <strong id="repStuId">-</strong></p>
+                    <p>ระดับชั้น: <strong id="repStuGrade">-</strong> &nbsp;|&nbsp; เลขที่: <strong id="repStuNo">-</strong></p>
+                    <p id="repStuClassRankLine" style="margin-top:4px; font-weight:700; color:var(--primary);"></p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="report-info-card">
+                <h4>📊 สรุปผลการฝึกภาพรวม</h4>
+                <div class="summary-list">
+                  <div class="summary-item">
+                    <span>ความก้าวหน้าหลักสูตร</span>
+                    <strong id="repSumProgress">บทที่ 1 / 20</strong>
+                  </div>
+                  <div class="summary-item">
+                    <span>ความเร็วสูงสุดที่ทำได้</span>
+                    <strong id="repSumMaxWpm" style="color:var(--primary);">0 คำ/นาที</strong>
+                  </div>
+                  <div class="summary-item">
+                    <span>ความแม่นยำเฉลี่ย</span>
+                    <strong id="repSumAvgAcc" style="color:var(--success);">-</strong>
+                  </div>
+                  <div class="summary-item">
+                    <span>ระดับฉายาปัจจุบัน</span>
+                    <strong id="repSumTier">ยังไม่จัดอันดับ</strong>
+                  </div>
+                </div>
+                <div style="margin-top:8px; font-size:0.86rem; color:var(--muted);" id="repSumWeakKeys">
+                  จุดที่ควรฝึกเพิ่มเติม: -
+                </div>
+              </div>
+            </div>
+
+            <table class="report-table">
+              <thead>
+                <tr>
+                  <th style="width:36%;">บทเรียน (หลักสูตร 20 บท)</th>
+                  <th style="width:21%; text-align:center;">ด่าน 1 : ฝึกพื้นฐาน</th>
+                  <th style="width:21%; text-align:center;">ด่าน 2 : การฝึกเป็นคำ</th>
+                  <th style="width:22%; text-align:center;">ด่าน 3 : ทดสอบวัดผล</th>
+                </tr>
+              </thead>
+              <tbody id="repLessonsTbody"></tbody>
+            </table>
+
+            <div class="report-signature">
+              <div class="sig-box">
+                ลงชื่อ......................................................ผู้รายงาน<br>
+                (นายเกริกฤทธิ์ เมฆดี)<br>
+                ตำแหน่ง ครูผู้สอน
+              </div>
+            </div>
+          </div>
+
+          <div class="report-bottom-actions no-print">
+            <button class="btn-pdf" id="btnExportPdf" onclick="exportReportPDF()">📥 ดาวน์โหลด PDF</button>
+            <button class="btn-print" onclick="window.print()">🖨️ สั่งพิมพ์</button>
+          </div>
+        </div>
+
+        <!-- Tab 4 (index 3): Editable Users Table -->
+        <div id="adminSec-3" style="display:none;">
+          <div class="filter-bar">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <strong>ตัวเลือกการแสดงข้อมูล:</strong>
+              <select id="userTableFilter" class="form-control" style="width:auto; padding:6px 12px;" onchange="renderUsersTable()">
+                <option value="ALL">แสดงทั้งหมด</option>
+                <option value="TEACHER" id="filterTeacherOpt">เฉพาะรายชื่อครู</option>
+                <option value="STUDENT">เฉพาะนักเรียนทั้งหมด</option>
+                <option value="ป.1">นักเรียนชั้น ป.1</option>
+                <option value="ป.2">นักเรียนชั้น ป.2</option>
+                <option value="ป.3">นักเรียนชั้น ป.3</option>
+                <option value="ป.4">นักเรียนชั้น ป.4</option>
+                <option value="ป.5">นักเรียนชั้น ป.5</option>
+                <option value="ป.6">นักเรียนชั้น ป.6</option>
+                <option value="ม.1">นักเรียนชั้น ม.1</option>
+                <option value="ม.2">นักเรียนชั้น ม.2</option>
+                <option value="ม.3">นักเรียนชั้น ม.3</option>
+              </select>
+            </div>
+            <span style="font-size:0.86rem; color:var(--muted);">💡 คลิกพิมพ์ในช่องตารางเพื่อแก้ไขข้อมูลและรหัสผ่านได้ทันที</span>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>บทบาท</th>
+                  <th>รหัสผู้ใช้</th>
+                  <th>ชื่อ - นามสกุล</th>
+                  <th>ระดับชั้น</th>
+                  <th>เลขที่</th>
+                  <th>รหัสผ่าน</th>
+                  <th style="text-align:center;">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="usersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tab 5 (index 4): Special Stages Management (Admin & Teacher) -->
+        <div id="adminSec-4" style="display:none;">
+          <div style="display:flex; flex-direction:column; gap:18px;">
+            <div class="form-card">
+              <h3 id="spFormHeading">✨ เพิ่มด่านพิเศษใหม่</h3>
+              <form onsubmit="saveSpecialStage(event)">
+                <input type="hidden" id="spEditId" value="">
+                <div class="form-group">
+                  <label>ชื่อด่านพิเศษ <span style="color:var(--error);">*</span></label>
+                  <input type="text" id="spTitleInput" class="form-control" placeholder="เช่น ด่านพิเศษ: คำขวัญวันเด็กแห่งชาติ" required>
+                </div>
+                <div class="form-group">
+                  <label>อัปโหลดรูปภาพประกอบจากเครื่อง (ไม่บังคับ)</label>
+                  <input type="file" id="spImageFileInput" class="form-control" accept="image/*" onchange="previewSpecialImage(event)" style="padding:7px;">
+                  <div id="spImagePreviewWrap" style="display:none; margin-top:8px; text-align:center; background:#fff; padding:8px; border-radius:10px; border:1px solid #cbd5e1;">
+                    <img id="spImagePreview" src="" alt="ตัวอย่างรูปภาพ" style="max-height:110px; border-radius:8px; display:block; margin:0 auto;">
+                    <button type="button" onclick="clearSpecialImage()" style="margin-top:6px; background:none; border:none; color:var(--error); font-weight:700; cursor:pointer; font-size:0.85rem;">✕ ลบรูปภาพนี้</button>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>ข้อความโจทย์สำหรับฝึกพิมพ์ <span style="color:var(--error);">*</span></label>
+                  <textarea id="spTextInput" class="form-control" rows="4" placeholder="พิมพ์หรือวางข้อความภาษาไทยที่ต้องการให้นักเรียนฝึกพิมพ์..." required></textarea>
+                </div>
+                <div style="display:flex; gap:8px;">
+                  <button type="submit" class="btn-primary" style="flex:1;">💾 บันทึกด่านพิเศษ</button>
+                  <button type="button" id="spCancelEditBtn" class="btn-secondary" style="display:none;" onclick="resetSpecialForm()">ยกเลิก</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="form-card">
+              <h3>📋 รายการด่านพิเศษทั้งหมด (<span id="spTotalCount">0</span> ด่าน)</h3>
+              <div id="adminSpecialList" style="display:flex; flex-direction:column; gap:10px; max-height:400px; overflow-y:auto;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Bottom Lesson Rank Progress -->
+  <section class="achievement-card" id="bottomAchievementCard">
+    <div class="stage-ranks-header">
+      <h3 class="stage-ranks-title">🏅 ระดับฝีมือประจำบทเรียน</h3>
+      <div class="mini-stats">
+        <span>สถิติสูงสุด: <b id="bestWpmProfile">0</b> คำ/นาที</span>
+        <span>•</span>
+        <span>ปลดล็อกฉายาแล้ว: <b id="rankedStagesCount">0 / 60</b> ด่าน</span>
+      </div>
+    </div>
+    <div class="stage-ranks-grid" id="stageRanksGrid"></div>
+  </section>
+
+  <footer>created by Kroeklit Mekdee</footer>
+</div>
+
+<!-- Special Stages Modal (เรียงแถวละ 3 ด่าน) -->
+<div class="modal" id="specialStagesModal">
+  <div class="special-modal-box">
+    <div class="special-modal-header">
+      <div>
+        <h2>🏆 ด่านพิเศษ (ภารกิจท้าทาย)</h2>
+        <p>เลือกด่านพิเศษเพื่อทดสอบความเร็วและความแม่นยำในการพิมพ์</p>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button id="spModalAddBtn" class="btn-primary" style="display:none; background:#fde047; color:#0f172a;" onclick="openAdminSpecialManager()">
+          ➕ เพิ่ม/จัดการด่านพิเศษ
+        </button>
+        <button class="btn-secondary" onclick="closeSpecialStagesModal()">✕ ปิด</button>
+      </div>
+    </div>
+    <div class="special-grid-3" id="specialStagesGrid"></div>
+  </div>
+</div>
+
+<!-- Result Modal -->
+<div class="modal" id="resultModal">
+  <div class="modal-content">
+    <div class="badge" id="medalIcon">⭐</div>
+    <h2 id="resultTitle" style="margin:0;">ผ่านด่านย่อย!</h2>
+    <div id="modalRankBadge" style="margin: 8px 0;"></div>
+    <p id="resultDesc" style="color:var(--muted); margin: 6px 0 12px;"></p>
+
+    <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; background:#f8fafc; padding:12px; border-radius:14px;">
+      <div><strong id="finalWpm" style="font-size:1.45rem; color:var(--primary);">0</strong><br><small>คำ/นาที</small></div>
+      <div><strong id="finalAcc" style="font-size:1.45rem; color:var(--success);">0%</strong><br><small>ความแม่นยำ</small></div>
+      <div><strong id="finalErr" style="font-size:1.45rem; color:var(--error);">0</strong><br><small>พิมพ์ผิด</small></div>
+    </div>
+
+    <div class="mistake-box" id="mistakeSection">
+      <div class="mistake-title">
+        <span>📋 บันทึกตัวอักษรที่พิมพ์ผิด</span>
+        <span id="mistakeCountLabel"></span>
+      </div>
+      <div class="mistake-list" id="mistakeList"></div>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn-secondary" onclick="resetStage()">🔄 ฝึกซ้ำ</button>
+      <button class="btn-primary" id="nextStageBtn" onclick="goNextStage()">ด่านย่อยถัดไป ➡️</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CURRICULUM = [
+  { title: "บทที่ 1: แป้นเหย้ามือซ้าย", keys: "ฟ ห ก ด", stages: ["ฟฟ หห กก ดด ฟหกด ดกหฟ ฟก หด กฟ ดห ฟหกด", "กด กก หด หก ดก ฟด หฟ กฟ ดห กด ฟหกด", "กดหก ฟดหก กดฟด หกดฟ กดหก ฟดกห กดฟห"] },
+  { title: "บทที่ 2: แป้นเหย้ามือขวา", keys: "่ า ส ว", stages: ["่่ าา สส วว ่าสว วส่า าส ่ว สว ่าสว", "สาว ว่า ส่า วาส าสว สาว ว่า ส่า วาส ่าสว", "สาวว่า ส่าสว วาส่า สาวส่า ว่าสาว ่าสว สาวว่า"] },
+  { title: "บทที่ 3: รวมแป้นเหย้า 8 นิ้ว", keys: "ฟ ห ก ด ่ า ส ว", stages: ["ฟหกด ่าสว ฟาสว ห่าก กสาด ดวหฟ ฟหกด ่าสว", "กาด สาว หาว ฟาด ด่า ว่า สาด กา ด่า หาว", "สาวกาด หาวฟาด ด่าว่า สาดกา กาดสาว ฟาดหาว"] },
+  { title: "บทที่ 4: ขยายนิ้วชี้แป้นเหย้า", keys: "เ ้ (นิ้วชี้ซ้าย-ขวา)", stages: ["ดเ ดเ กเ หเ ฟเ ่้ ่้ า้ ส้ ว้ เ้ เ้ ดเ ่้", "เก เห เฟ เท้ เกา เส้า เห่า ก้าว ฟาด เฝ้า", "เก้าเสา เห่าก้าว เส้าเห่า เกาฟาด ก้าวเสา เฝ้ากาด"] },
+  { title: "บทที่ 5: แถวบนนิ้วชี้", keys: "พ ะ ั ี", stages: ["ดพ ดะ พะ ดพะ ่ั ่ี ัี ่ัี พั พี ะั ะี", "พัด พี่ กะ ปะ ดั่ ดี พา พี กัด สัด วัด", "พี่พัด กัดดี สัดวัด พาพี่ กะพัด ดีนัก พี่สาว"] },
+  { title: "บทที่ 6: แถวบนนิ้วกลาง-นาง", keys: "ำ ร ไ น", stages: ["กไ กร ไน ำร าน กรำ ไนร ำไ รน กไ าน กรำ", "กำ รำ ใน นา ไร่ ง่าย รัก นาน พาน ยาม", "ในนา ไร่รำ พานาง กำไร นานวัน รักใน ไร่นา"] },
+  { title: "บทที่ 7: แถวบนนิ้วก้อย", keys: "ๆ ย บ ล ง", stages: ["ฟๆ วย วบ วล วง ยบล งๆ บลย วบลง ฟๆ วย", "ยาย บาน ลา งา บ่อย ลาย ยาว บ่าย ลาง ยาง", "ยายบาน ลางยาว บ่ายลาย ยางบาน ลาบ่อย งายาว"] },
+  { title: "บทที่ 8: ทบทวนแถวบนและเหย้า", keys: "ๆ ไ ำ พ ะ ั ี ร น ย บ ล ง", stages: ["ไพำพ ะัีร นยบล ฟหกด ่าสว พานาย ใบลาน", "มีนา พาไป ไร่นา รีบไป ใบไม้ ยามเย็น บานเย็น", "พี่สาวพาไปไร่นายามเย็นเห็นใบไม้ร่วงหล่นลงดิน"] },
+  { title: "บทที่ 9: แถวล่างนิ้วชี้", keys: "อ ิ ื ท", stages: ["ดอ ดิ อิ ดอิ ่ื ่ท ืท ่ืท อื อท ิท อิืท", "ออ ทอ ดี ตี กิน ดิน หิน ทิน พ่อ พี่ ทาน", "พ่อกินดินสอพี่ถือหินดีดีทานอาหารในสวน"] },
+  { title: "บทที่ 10: แถวล่างนิ้วกลาง-นาง", keys: "แ ป ม ใ", stages: ["กแ หป แป กหแป าม สใ มใ าสมใ แป มใ แปมใ", "แม่ ปา มา ใจ แป้ง ใหม่ แม่น้ำ ใจดี ปลา", "แม่พาไปหาปลาในแม่น้ำใสใจดีมีเมตตา"] },
+  { title: "บทที่ 11: แถวล่างนิ้วก้อย", keys: "ผ ฝ", stages: ["ฟผ ฟผ หผ กผ วฝ วฝ สฝ าฝ ผฝ ผฝ ฟผ วฝ", "ผา ฝา ผัก ฝัน ผิด ฝน ฝาก แผ่น เผา ฝ่าย", "ฝนตกที่หน้าผาคุณพ่อฝากผักกาดไว้ในฝาชี"] },
+  { title: "บทที่ 12: ทบทวน 3 แถวปกติ", keys: "แป้นเหย้า + บน + ล่าง", stages: ["ผปแอ ิืทม ใฝ ไพำพ ะัีร นยบล ฟหกด ่าสว", "โรงเรียน นักเรียน คุณครู หนังสือ ดินสอ ปากกา", "นักเรียนตั้งใจฝึกพิมพ์สัมผัสทุกวันจนเกิดความชำนาญ"] },
+  { title: "บทที่ 13: ยกแคร่ (Shift) นิ้วชี้", keys: "โ ฌ ็ ๋ ฑ ธ ํ ๊ ฮ ฺ ์ ?", stages: ["โฌ ็๋ ฑธ ํ๊ ฮ? โฌ็๋ ฑธํ๊ ฮ? โต๊ะ ก๊าซ", "โลก โต๊ะ เก๊า เดี๋ยว ธงชาติ การันต์ คำถาม?", "ธงชาติไทยโบกสะบัดบนยอดเสาหน้าโรงเรียนของเรา?"] },
+  { title: "บทที่ 14: ยกแคร่ (Shift) นิ้วกลาง-นาง", keys: "ฏ ษ ฆ ศ ฎ ณ ฉ ฒ ฬ", stages: ["ฏษ ฆศ ฎณ ฉฒ ฬ ฏษฆศ ฎณฉฒ กฎ ภาษา ศาลา", "ปรากฏ ภาษา ระฆัง ศาลา กฎหมาย คุณธรรม ฉันทะ", "ภาษาไทยเป็นมรดกทางวัฒนธรรมที่ปรากฏคู่ชาติไทย"] },
+  { title: "บทที่ 15: ยกแคร่ (Shift) นิ้วก้อย", keys: "ฤ ซ ๐ ญ ฐ , ( ) ฦ", stages: ["ฤซ ๐ญ ฐ, () ฦ ฤซ๐ญ ฐ,() ฤดู ซื้อ หญิง", "ฤดูฝน ซื้อของ ผู้หญิง ฐานะ (วงเล็บ) อนุญาต", "ในฤดูฝนผู้หญิงคนนั้นไปซื้อร่ม (สีฟ้า) ที่ตลาด"] },
+  { title: "บทที่ 16: รวมอักษรยกแคร่ทั้งหมด", keys: "รวมปุ่ม Shift ซ้ายและขวา", stages: ["ฤฆฏโ ฌ็ษศ ซ ๐ฎฑธ ํ๊ณฯ ญฐ, ()ฉฮ ฺ์? ฒฬฦ", "คอมพิวเตอร์ เทคโนโลยี ประดิษฐ์ วิทยาศาสตร์ สัญลักษณ์", "การเรียนรู้เทคโนโลยีสารสนเทศช่วยพัฒนาทักษะแห่งอนาคต"] },
+  { title: "บทที่ 17: แถวบนสุด (อักษรพิเศษ)", keys: "ภ ถ ุ ึ ค ต จ ข ช", stages: ["ภถ ุึ คต จข ช ภถุึ คตจข ช ภูเขา ถุงเท้า", "ภูเขา ถุงมือ คุกกี้ ศึกษา คอมพิวเตอร์ ตลาด จาน ข้าว ช้อน", "คุณครูชวนนักเรียนไปทัศนศึกษาที่ภูเขาและตลาดชุมชน"] },
+  { title: "บทที่ 18: แถวตัวเลขไทยและสัญลักษณ์", keys: "ๅ / - ๑ ๒ ๓ ๔ ู ฿ ๕ ๖ ๗ ๘ ๙ +", stages: ["๑๒๓๔ ๕๖๗๘ ๙๐ /- ู฿+ ๑๒๓๔ ๕๖๗๘ ๙๐", "วันที่ ๑๕ เดือน ๖ ปี ๒๕๖๙ ราคา ๕๐๐ บาท (ลด ๑๐%)", "นักเรียนชั้น ป.๔-ป.๖ จำนวน ๑๒๕ คน ผ่านการทดสอบ ๙๘%"] },
+  { title: "บทที่ 19: ฝึกความคล่องตัวระดับประโยค", keys: "ทุกแป้นอักษรภาษาไทย", stages: ["วางนิ้วให้ถูกตำแหน่งสายตามองที่หน้าจอไม่ก้มมองแป้นพิมพ์", "ความพยายามอยู่ที่ไหนความสำเร็จอยู่ที่นั่นหมั่นฝึกฝนทุกวัน", "การพิมพ์สัมผัสที่ดีต้องอาศัยความแม่นยำก่อนแล้วความเร็วจะตามมาเอง"] },
+  { title: "บทที่ 20: บททดสอบวัดผลมาตรฐาน", keys: "ประเมินผลปลายหลักสูตร", stages: ["เทคโนโลยีดิจิทัลเข้ามามีบทบาทสำคัญในการเรียนรู้และการทำงานยุคใหม่", "ผู้ที่มีทักษะการพิมพ์สัมผัสที่คล่องแคล่วและแม่นยำย่อมได้เปรียบในการสร้างสรรค์ผลงาน", "ขอแสดงความยินดีกับนักเรียนทุกคนที่ตั้งใจฝึกฝนจนสำเร็จหลักสูตรการพิมพ์สัมผัสครบทั้งยี่สิบบทเรียน"] }
+];
+
+const STAGE_META = [
+  { name: "1. ฝึกพื้นฐาน", desc: "เคาะแป้นจำตำแหน่งนิ้ว" },
+  { name: "2. การฝึกเป็นคำ", desc: "ประสมคำและความหมาย" },
+  { name: "3. ทดสอบวัดผล", desc: "ต้องผ่าน 80% เพื่อปลดล็อก" }
+];
+
+const KEYBOARD_ROWS = [
+  [
+    {m:'ๅ', s:'+', f:'lp'}, {m:'/', s:'๑', f:'lp'}, {m:'-', s:'๒', f:'lr'}, {m:'ภ', s:'๓', f:'lm'},
+    {m:'ถ', s:'๔', f:'li'}, {m:'ุ', s:'ู', f:'li'}, {m:'ึ', s:'฿', f:'ri'}, {m:'ค', s:'๕', f:'ri'},
+    {m:'ต', s:'๖', f:'rm'}, {m:'จ', s:'๗', f:'rr'}, {m:'ข', s:'๘', f:'rp'}, {m:'ช', s:'๙', f:'rp'}
+  ],
+  [
+    {m:'ๆ', s:'๐', f:'lp'}, {m:'ไ', s:'"', f:'lr'}, {m:'ำ', s:'ฎ', f:'lm'}, {m:'พ', s:'ฑ', f:'li'},
+    {m:'ะ', s:'ธ', f:'li'}, {m:'ั', s:'ํ', f:'ri'}, {m:'ี', s:'๊', f:'ri'}, {m:'ร', s:'ณ', f:'rm'},
+    {m:'น', s:'ฯ', f:'rr'}, {m:'ย', s:'ญ', f:'rp'}, {m:'บ', s:'ฐ', f:'rp'}, {m:'ล', s:',', f:'rp'}
+  ],
+  [
+    {m:'ฟ', s:'ฤ', f:'lp', home:true}, {m:'ห', s:'ฆ', f:'lr', home:true}, {m:'ก', s:'ฏ', f:'lm', home:true},
+    {m:'ด', s:'โ', f:'li', home:true}, {m:'เ', s:'ฌ', f:'li'}, {m:'้', s:'็', f:'ri'},
+    {m:'่', s:'๋', f:'ri', home:true}, {m:'า', s:'ษ', f:'rm', home:true}, {m:'ส', s:'ศ', f:'rr', home:true},
+    {m:'ว', s:'ซ', f:'rp', home:true}, {m:'ง', s:'.', f:'rp'}
+  ],
+  [
+    {m:'Shift', s:'', f:'lp', cls:'shift'}, {m:'ผ', s:'(', f:'lp'}, {m:'ป', s:')', f:'lr'},
+    {m:'แ', s:'ฉ', f:'lm'}, {m:'อ', s:'ฮ', f:'li'}, {m:'ิ', s:'ฺ', f:'li'}, {m:'ื', s:'์', f:'ri'},
+    {m:'ท', s:'?', f:'ri'}, {m:'ม', s:'ฒ', f:'rm'}, {m:'ใ', s:'ฬ', f:'rr'}, {m:'ฝ', s:'ฦ', f:'rp'},
+    {m:'Shift', s:'', f:'rp', cls:'shift'}
+  ],
+  [
+    {m:' ', s:'เว้นวรรค (Spacebar)', f:'th', cls:'space'}
+  ]
+];
+
+const FINGER_NAMES = {
+  lp: "นิ้วก้อยซ้าย (สีแดง)", lr: "นิ้วนางซ้าย (สีส้ม)", lm: "นิ้วกลางซ้าย (สีเหลือง)",
+  li: "นิ้วชี้ซ้าย (สีเขียว)", ri: "นิ้วชี้ขวา (สีฟ้า)", rm: "นิ้วกลางขวา (สีเหลือง)",
+  rr: "นิ้วนางขวา (สีส้ม)", rp: "นิ้วก้อยขวา (สีแดง)", th: "นิ้วโป้ง (สีม่วง)"
+};
+
+const FINGER_COLORS = {
+  lp:'#fecaca', lr:'#fed7aa', lm:'#fef08a', li:'#bbf7d0',
+  ri:'#bae6fd', rm:'#fef08a', rr:'#fed7aa', rp:'#fecaca', th:'#ddd6fe'
+};
+
+// สีปุ่มเมื่อถึงคิวกด (เข้มชัดตามนิ้วมือ)
+const FINGER_ACTIVE_COLORS = {
+  lp:'#f87171', lr:'#fb923c', lm:'#facc15', li:'#4ade80',
+  ri:'#38bdf8', rm:'#facc15', rr:'#fb923c', rp:'#f87171', th:'#a78bfa'
+};
+
+const DEFAULT_SCHOOL_LOGO_SVG = `
+<svg width="78" height="92" viewBox="0 0 160 190" xmlns="http://www.w3.org/2000/svg">
+  <g stroke="#0f172a" stroke-width="2.5" fill="#facc15">
+    <polygon points="80,4 74,26 86,26"/>
+    <polygon points="56,10 60,30 70,26"/>
+    <polygon points="104,10 90,26 100,30"/>
+    <polygon points="34,24 48,38 56,31"/>
+    <polygon points="126,24 104,31 112,38"/>
+    <polygon points="18,45 40,51 45,42"/>
+    <polygon points="142,45 115,42 120,51"/>
+    <polygon points="10,72 36,66 39,56"/>
+    <polygon points="150,72 121,56 124,66"/>
+    <polygon points="16,102 42,82 44,72"/>
+    <polygon points="144,102 116,72 118,82"/>
+  </g>
+  <path d="M52,115 L52,70 Q52,38 80,34 Q108,38 108,70 L108,115 Z" fill="#1d4ed8" stroke="#0f172a" stroke-width="2.5"/>
+  <path d="M80,22 Q85,30 80,35 Q75,30 80,22 Z" fill="#1d4ed8" stroke="#0f172a" stroke-width="2"/>
+  <g fill="#facc15" stroke="#0f172a" stroke-width="1.2">
+    <rect x="64" y="45" width="6" height="8" rx="3"/><rect x="73" y="45" width="6" height="8" rx="3"/><rect x="82" y="45" width="6" height="8" rx="3"/><rect x="91" y="45" width="6" height="8" rx="3"/>
+    <rect x="60" y="57" width="7" height="10" rx="3.5"/><rect x="70" y="57" width="7" height="10" rx="3.5"/><rect x="80" y="57" width="7" height="10" rx="3.5"/><rect x="90" y="57" width="7" height="10" rx="3.5"/>
+    <rect x="58" y="71" width="8" height="12" rx="4"/><rect x="69" y="71" width="8" height="12" rx="4"/><rect x="80" y="71" width="8" height="12" rx="4"/><rect x="91" y="71" width="8" height="12" rx="4"/>
+    <rect x="57" y="88" width="9" height="15" rx="4.5"/><rect x="69" y="88" width="9" height="15" rx="4.5"/><rect x="81" y="88" width="9" height="15" rx="4.5"/><rect x="93" y="88" width="9" height="15" rx="4.5"/>
+  </g>
+  <rect x="44" y="114" width="72" height="14" fill="#1d4ed8" stroke="#0f172a" stroke-width="2.5"/>
+  <polygon points="72,126 72,112 80,104 88,112 88,126" fill="#facc15" stroke="#0f172a" stroke-width="2"/>
+  <rect x="36" y="128" width="88" height="12" fill="#facc15" stroke="#0f172a" stroke-width="2.5"/>
+  <rect x="30" y="140" width="100" height="12" fill="#1d4ed8" stroke="#0f172a" stroke-width="2.5"/>
+  <rect x="22" y="152" width="116" height="14" fill="#facc15" stroke="#0f172a" stroke-width="2.5"/>
+  <text x="80" y="182" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">โรงเรียนวัดพระธาตุ</text>
+</svg>`;
+
+// --- USER & AUTH MANAGEMENT ---
+const DEFAULT_USERS = [
+  { id: "admin", name: "ครูเกริกฤทธิ์ เมฆดี (Admin)", role: "admin", grade: "-", number: "-", password: "1234", isRoot: true },
+  { id: "10001", name: "เด็กชายตัวอย่าง ฝึกพิมพ์", role: "student", grade: "ป.4", number: "1", password: "10001" }
+];
+
+const DEFAULT_SPECIAL_STAGES = [
+  { id: 101, title: "ด่านพิเศษที่ 1: คำขวัญวันเด็กแห่งชาติ", text: "รู้คิด รอบคอบ รับผิดชอบต่อสังคม", image: "" },
+  { id: 102, title: "ด่านพิเศษที่ 2: รักษ์โลกสิ่งแวดล้อม", text: "ช่วยกันลดใช้ถุงพลาสติก คัดแยกขยะ และปลูกต้นไม้เพิ่มพื้นที่สีเขียว", image: "" },
+  { id: 103, title: "ด่านพิเศษที่ 3: พลเมืองดิจิทัลยุคใหม่", text: "คิดก่อนโพสต์ ตรวจสอบข้อมูลก่อนแชร์ และเคารพสิทธิ์ของผู้อื่นในโลกออนไลน์", image: "" }
+];
+
+// ==========================================
+// 🔥 FIREBASE FIRESTORE CONFIGURATION
+// ==========================================
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCQNKOR86eA-L42SUWRqDrylG9Z_66u4DU",
+  authDomain: "niewpriw.firebaseapp.com",
+  projectId: "niewpriw",
+  storageBucket: "niewpriw.firebasestorage.app",
+  messagingSenderId: "140885590720",
+  appId: "1:140885590720:web:d65231c7e9c0a56db16325",
+  measurementId: "G-E9KRS3DQ1Q"
+};
+
+let db = null;
+let isFirebaseReady = false;
+
+function setCloudStatus(status, text) {
+  const badge = document.getElementById('cloudSyncBadge');
+  if (!badge) return;
+  if (status === 'online') {
+    badge.style.background = '#dcfce7';
+    badge.style.color = '#15803d';
+    badge.textContent = text || '🟢 Cloud Sync';
+  } else if (status === 'syncing') {
+    badge.style.background = '#dbeafe';
+    badge.style.color = '#1d4ed8';
+    badge.textContent = text || '🔄 กำลังซิงค์...';
+  } else {
+    badge.style.background = '#fef3c7';
+    badge.style.color = '#b45309';
+    badge.textContent = text || '🟠 Local Mode';
+  }
+}
+
+try {
+  if (typeof firebase !== 'undefined' && FIREBASE_CONFIG.apiKey !== "YOUR_API_KEY") {
+    firebase.initializeApp(FIREBASE_CONFIG);
+    db = firebase.firestore();
+    isFirebaseReady = true;
+    setCloudStatus('syncing', '🔄 กำลังเชื่อมต่อ...');
+  }
+} catch (err) {
+  console.warn("Firebase init skipped:", err);
+}
+
+let usersDB = JSON.parse(localStorage.getItem('niewpriw_users_db') || 'null') || DEFAULT_USERS;
+let allProgressDB = JSON.parse(localStorage.getItem('niewpriw_all_progress') || '{}');
+let allRecordsDB = JSON.parse(localStorage.getItem('niewpriw_all_records') || '{}');
+let allStageStatsDB = JSON.parse(localStorage.getItem('niewpriw_all_stage_stats') || '{}');
+let allWeakKeysDB = JSON.parse(localStorage.getItem('niewpriw_all_weak_keys') || '{}');
+let specialStagesDB = JSON.parse(localStorage.getItem('niewpriw_special_stages') || 'null') || DEFAULT_SPECIAL_STAGES;
+
+let currentUser = null;
+let currentMode = 'lesson'; // 'lesson' | 'special'
+let currentLesson = 0;
+let currentStage = 0;
+let currentSpecialStageId = null;
+let isAdminView = false;
+let selectedReportStudentId = null;
+let spUploadedImageBase64 = "";
+
+let targetText = "";
+let typedIndex = 0;
+let correctCount = 0;
+let mistakeLogs = [];
+let startTime = null;
+let timerInterval = null;
+
+const inputEl = document.getElementById('hidden-input');
+const typingBox = document.getElementById('typingBox');
+
+function saveUsersDB() {
+  localStorage.setItem('niewpriw_users_db', JSON.stringify(usersDB));
+  if (isFirebaseReady && db) {
+    setCloudStatus('syncing');
+    db.collection('niewpriw_system').doc('users').set({ list: usersDB, updatedAt: Date.now() })
+      .then(() => setCloudStatus('online'))
+      .catch(err => { console.error(err); setCloudStatus('offline', '⚠️ Sync Error'); });
+  }
+}
+
+function saveSpecialStagesDB() {
+  localStorage.setItem('niewpriw_special_stages', JSON.stringify(specialStagesDB));
+  if (isFirebaseReady && db) {
+    setCloudStatus('syncing');
+    db.collection('niewpriw_system').doc('special_stages').set({ list: specialStagesDB, updatedAt: Date.now() })
+      .then(() => setCloudStatus('online'))
+      .catch(err => { console.error(err); setCloudStatus('offline', '⚠️ Sync Error'); });
+  }
+}
+
+function getUserProgress(uid = currentUser.id) {
+  if (!allProgressDB[uid]) allProgressDB[uid] = {};
+  return allProgressDB[uid];
+}
+
+function getUserRecords(uid = currentUser.id) {
+  if (!allRecordsDB[uid]) allRecordsDB[uid] = {};
+  return allRecordsDB[uid];
+}
+
+function getUserStageStats(uid = currentUser.id) {
+  if (!allStageStatsDB[uid]) allStageStatsDB[uid] = {};
+  return allStageStatsDB[uid];
+}
+
+function getUserWeakKeys(uid = currentUser.id) {
+  if (!allWeakKeysDB[uid]) allWeakKeysDB[uid] = {};
+  return allWeakKeysDB[uid];
+}
+
+function saveUserData() {
+  localStorage.setItem('niewpriw_all_progress', JSON.stringify(allProgressDB));
+  localStorage.setItem('niewpriw_all_records', JSON.stringify(allRecordsDB));
+  localStorage.setItem('niewpriw_all_stage_stats', JSON.stringify(allStageStatsDB));
+  localStorage.setItem('niewpriw_all_weak_keys', JSON.stringify(allWeakKeysDB));
+
+  if (isFirebaseReady && db && currentUser) {
+    const uid = currentUser.id;
+    setCloudStatus('syncing');
+    db.collection('niewpriw_user_data').doc(uid).set({
+      progress: allProgressDB[uid] || {},
+      records: allRecordsDB[uid] || {},
+      stageStats: allStageStatsDB[uid] || {},
+      weakKeys: allWeakKeysDB[uid] || {},
+      updatedAt: Date.now()
+    }, { merge: true })
+      .then(() => setCloudStatus('online'))
+      .catch(err => { console.error(err); setCloudStatus('offline', '⚠️ Sync Error'); });
+  }
+}
+
+function getGradeRankingInfo(studentId) {
+  const stu = usersDB.find(u => u.id === studentId && u.role === 'student');
+  if (!stu) return null;
+
+  const classmates = usersDB.filter(u => u.role === 'student' && u.grade === stu.grade);
+  const scoredList = classmates.map(c => {
+    const recs = Object.values(allRecordsDB[c.id] || {});
+    const prog = allProgressDB[c.id] || {};
+    let maxWpm = 0;
+    recs.forEach(r => { if (r.wpm > maxWpm) maxWpm = r.wpm; });
+
+    const passedStages = Object.values(prog).filter(Boolean).length;
+    return {
+      id: c.id,
+      maxWpm,
+      passedStages,
+      hasTested: recs.length > 0 || passedStages > 0
+    };
+  }).filter(item => item.hasTested);
+
+  scoredList.sort((a, b) => (b.maxWpm - a.maxWpm) || (b.passedStages - a.passedStages));
+
+  const idx = scoredList.findIndex(item => item.id === studentId);
+  if (idx === 0) return { rank: 1, icon: '🥇', text: `อันดับ 1 ของชั้น ${stu.grade}`, cls: 'medal-gold' };
+  if (idx === 1) return { rank: 2, icon: '🥈', text: `อันดับ 2 ของชั้น ${stu.grade}`, cls: 'medal-silver' };
+  if (idx === 2) return { rank: 3, icon: '🥉', text: `อันดับ 3 ของชั้น ${stu.grade}`, cls: 'medal-bronze' };
+  return null;
+}
+
+function initSchoolLogo() {
+  const container = document.getElementById('schoolLogoContainer');
+  const savedCustomLogo = localStorage.getItem('niewpriw_school_logo');
+  if (savedCustomLogo) {
+    container.innerHTML = `<img src="${savedCustomLogo}" alt="โลโก้โรงเรียนวัดพระธาตุ" class="school-logo-img">`;
+  } else {
+    const img = new Image();
+    img.src = 'school_logo.jpg';
+    img.className = 'school-logo-img';
+    img.alt = 'โลโก้โรงเรียนวัดพระธาตุ';
+    img.onload = () => { container.innerHTML = ''; container.appendChild(img); };
+    img.onerror = () => { container.innerHTML = DEFAULT_SCHOOL_LOGO_SVG; };
+  }
+}
+
+function handleLogoUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(evt) {
+    localStorage.setItem('niewpriw_school_logo', evt.target.result);
+    initSchoolLogo();
+  };
+  reader.readAsDataURL(file);
+}
+
+function handleLogin(e) {
+  e.preventDefault();
+  const uId = document.getElementById('loginUser').value.trim();
+  const uPass = document.getElementById('loginPass').value.trim();
+  const found = usersDB.find(u => u.id === uId && u.password === uPass);
+
+  if (!found) {
+    document.getElementById('loginError').style.display = 'block';
+    return;
+  }
+
+  document.getElementById('loginError').style.display = 'none';
+  currentUser = found;
+  sessionStorage.setItem('niewpriw_session_uid', found.id);
+  enterApp();
+}
+
+function handleLogout() {
+  clearInterval(timerInterval);
+  currentUser = null;
+  sessionStorage.removeItem('niewpriw_session_uid');
+  document.getElementById('appWrapper').style.display = 'none';
+  document.getElementById('loginScreen').style.display = 'block';
+  document.getElementById('loginUser').value = '';
+  document.getElementById('loginPass').value = '';
+}
+
+function enterApp() {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('appWrapper').style.display = 'flex';
+
+  const isAdmin = currentUser.role === 'admin';
+  const isTeacher = isAdmin || currentUser.role === 'teacher';
+
+  document.getElementById('adminToggleBtn').style.display = isTeacher ? 'inline-block' : 'none';
+  document.getElementById('spModalAddBtn').style.display = isTeacher ? 'inline-block' : 'none';
+  document.getElementById('adminRoleHeaderBadge').textContent = isAdmin
+    ? 'สำหรับผู้ดูแลระบบสูงสุด (Admin)'
+    : 'สำหรับคุณครูผู้สอน (เพิ่มรายชื่อนักเรียน จัดการด่านพิเศษ และดูรายงาน)';
+
+  const addFormsGrid = document.getElementById('addFormsGrid');
+  const addTeacherCard = document.getElementById('addTeacherCard');
+  if (isAdmin) {
+    addTeacherCard.style.display = 'block';
+    addFormsGrid.classList.remove('single-col');
+  } else {
+    addTeacherCard.style.display = 'none';
+    addFormsGrid.classList.add('single-col');
+  }
+
+  document.getElementById('profileDisplayName').textContent = currentUser.name;
+  document.getElementById('profileMetaSub').textContent = isTeacher
+    ? `รหัสผู้ใช้: ${currentUser.id}`
+    : `ชั้น ${currentUser.grade} เลขที่ ${currentUser.number} (${currentUser.id})`;
+
+  isAdminView = false;
+  document.getElementById('typingWorkspace').style.display = 'block';
+  document.getElementById('adminWorkspace').style.display = 'none';
+
+  initSchoolLogo();
+  renderKeyboard();
+  renderProfile();
+  renderSidebar();
+  selectLesson(0, 0);
+}
+
+// --- SPEED TIER LOGIC (SECRET CRITERIA: ACC > 90%) ---
+function getSpeedTier(wpm, acc) {
+  if (acc <= 90) {
+    return { level: 0, icon: "🎯", title: "ยังไม่จัดอันดับ", shortTitle: "ยังไม่จัดอันดับ", cls: "tier-0" };
+  }
+  if (wpm >= 80) {
+    return { level: 4, icon: "👑", title: "ระดับ 4 : ตำนาน", shortTitle: "ตำนาน", cls: "tier-4" };
+  }
+  if (wpm >= 50) {
+    return { level: 3, icon: "👹", title: "ระดับ 3 : ปีศาจ", shortTitle: "ปีศาจ", cls: "tier-3" };
+  }
+  if (wpm >= 35) {
+    return { level: 2, icon: "⚔️", title: "ระดับ 2 : ขุนศึก", shortTitle: "ขุนศึก", cls: "tier-2" };
+  }
+  return { level: 1, icon: "🐛", title: "ระดับ 1 : หนอนชาเขียว", shortTitle: "หนอนชาเขียว", cls: "tier-1" };
+}
+
+function isLessonUnlocked(lIdx, uid = currentUser?.id) {
+  if (uid === currentUser?.id && (currentUser.role === 'admin' || currentUser.role === 'teacher')) return true;
+  if (lIdx === 0) return true;
+  const prog = getUserProgress(uid);
+  return Boolean(prog[`${lIdx - 1}-2`]);
+}
+
+function renderProfile() {
+  const recs = getUserRecords();
+  const recordsList = Object.values(recs);
+  let maxWpm = 0;
+  recordsList.forEach(r => { if (r.wpm > maxWpm) maxWpm = r.wpm; });
+
+  document.getElementById('bestWpmProfile').textContent = maxWpm;
+  document.getElementById('rankedStagesCount').textContent = `${recordsList.length} / ${CURRICULUM.length * 3}`;
+
+  const overallBadge = document.getElementById('overallRankBadge');
+  const avatarEl = document.getElementById('profileAvatar');
+  const medalContainer = document.getElementById('profileMedalContainer');
+
+  if (currentUser.role === 'student') {
+    const medal = getGradeRankingInfo(currentUser.id);
+    if (medal) {
+      medalContainer.style.display = 'block';
+      medalContainer.innerHTML = `<div class="class-medal-box ${medal.cls}">${medal.icon} <span>${medal.text}</span></div>`;
+    } else {
+      medalContainer.style.display = 'none';
+      medalContainer.innerHTML = '';
+    }
+  } else {
+    medalContainer.style.display = 'none';
+    medalContainer.innerHTML = '';
+  }
+
+  if (currentUser.role === 'admin') {
+    overallBadge.className = "rank-pill tier-gow";
+    overallBadge.textContent = "🔥 God of War";
+    avatarEl.textContent = "🔥";
+  } else if (recordsList.length === 0) {
+    overallBadge.className = "rank-pill tier-0";
+    overallBadge.textContent = "ยังไม่จัดอันดับ";
+    avatarEl.textContent = currentUser.role === 'student' ? "⌨️" : "👨‍🏫";
+  } else {
+    const tier = getSpeedTier(maxWpm, 100);
+    overallBadge.className = `rank-pill ${tier.cls}`;
+    overallBadge.textContent = `${tier.icon} ${tier.title}`;
+    avatarEl.textContent = tier.icon;
+  }
+
+  const gridEl = document.getElementById('stageRanksGrid');
+  gridEl.innerHTML = CURRICULUM.map((lesson, lIdx) => {
+    let bestInLesson = null;
+    [0, 1, 2].forEach(sIdx => {
+      const rec = recs[`${lIdx}-${sIdx}`];
+      if (rec && (!bestInLesson || rec.wpm > bestInLesson.wpm)) bestInLesson = rec;
+    });
+
+    let badgeHtml = `<span class="stage-rank-badge tier-0">ยังไม่จัดอันดับ</span>`;
+    if (bestInLesson) {
+      const t = getSpeedTier(bestInLesson.wpm, bestInLesson.acc);
+      badgeHtml = `<span class="stage-rank-badge ${t.cls}">${t.icon} ระดับ ${t.level} : ${t.shortTitle}</span>`;
+    }
+
+    return `
+      <div class="stage-rank-item">
+        <span style="font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:110px;" title="${lesson.title}">
+          บทที่ ${lIdx + 1}
+        </span>
+        ${badgeHtml}
+      </div>
+    `;
+  }).join('');
+}
+
+function renderSidebar() {
+  const listEl = document.getElementById('lessonList');
+  const prog = getUserProgress();
+  let unlockedCount = 0;
+
+  listEl.innerHTML = CURRICULUM.map((lesson, lIdx) => {
+    const unlocked = isLessonUnlocked(lIdx);
+    if (unlocked) unlockedCount++;
+
+    const s0 = prog[`${lIdx}-0`] ? '⭐' : '☆';
+    const s1 = prog[`${lIdx}-1`] ? '⭐' : '☆';
+    const s2 = prog[`${lIdx}-2`] ? '🏆' : '☆';
+
+    const statusBadge = unlocked ? `${s0}${s1}${s2}` : '🔒 ล็อก';
+    const clickAttr = unlocked ? `onclick="selectLesson(${lIdx}, 0)"` : 'disabled';
+    const isActive = currentMode === 'lesson' && lIdx === currentLesson && !isAdminView;
+
+    return `
+      <button class="lesson-item ${isActive ? 'active' : ''} ${!unlocked ? 'locked' : ''}" ${clickAttr}>
+        <div>
+          <span class="l-title">${lesson.title}</span>
+          <span class="l-keys">แป้น: ${lesson.keys}</span>
+        </div>
+        <span class="lesson-stars">${statusBadge}</span>
+      </button>
+    `;
+  }).join('');
+
+  document.getElementById('overallProgress').textContent = `ปลดล็อกแล้ว ${unlockedCount} / ${CURRICULUM.length} บทเรียน`;
+}
+
+function renderStageTabs() {
+  const tabsEl = document.getElementById('substageTabs');
+  if (currentMode === 'special') {
+    tabsEl.style.display = 'none';
+    return;
+  }
+  tabsEl.style.display = 'grid';
+
+  const prog = getUserProgress();
+  const recs = getUserRecords();
+
+  tabsEl.innerHTML = STAGE_META.map((meta, sIdx) => {
+    const isDone = prog[`${currentLesson}-${sIdx}`];
+    const isActive = sIdx === currentStage;
+    const rec = recs[`${currentLesson}-${sIdx}`];
+    const recText = rec ? ` • ${getSpeedTier(rec.wpm, rec.acc).icon} ${getSpeedTier(rec.wpm, rec.acc).shortTitle}` : '';
+    return `
+      <button class="stage-tab ${isActive ? 'active' : ''} ${isDone ? 'completed' : ''}"
+              onclick="selectLesson(${currentLesson}, ${sIdx})">
+        <span>${isDone ? '✅ ' : ''}${meta.name}</span>
+        <span class="stage-sub">${meta.desc}${recText}</span>
+      </button>
+    `;
+  }).join('');
+}
+
+function renderKeyboard() {
+  const kb = document.getElementById('keyboard');
+  kb.innerHTML = KEYBOARD_ROWS.map(row => `
+    <div class="kb-row">
+      ${row.map(k => `
+        <div class="key ${k.home ? 'home-key' : ''} ${k.cls || ''}"
+             data-main="${k.m}" data-shift="${k.s}" data-finger="${k.f}"
+             style="border-top: 4px solid ${FINGER_COLORS[k.f]}">
+          ${k.s && k.m !== ' ' ? `<span class="shift-char">${k.s}</span>` : ''}
+          <span class="main-char">${k.m === ' ' ? k.s : k.m}</span>
+        </div>
+      `).join('')}
+    </div>
+  `).join('');
+}
+
+function selectLesson(lessonIdx, stageIdx) {
+  if (!isLessonUnlocked(lessonIdx)) return;
+
+  if (isAdminView) toggleAdminView(false);
+
+  currentMode = 'lesson';
+  currentLesson = lessonIdx;
+  currentStage = stageIdx;
+  currentSpecialStageId = null;
+  const lesson = CURRICULUM[lessonIdx];
+
+  const badge = document.getElementById('lessonBadge');
+  badge.className = 'lesson-badge';
+  badge.textContent = `บทเรียนที่ ${lessonIdx + 1} จาก ${CURRICULUM.length}`;
+  document.getElementById('lessonTitle').textContent = `${lesson.title} (${lesson.keys})`;
+
+  targetText = lesson.stages[stageIdx];
+  renderSidebar();
+  renderStageTabs();
+  resetStage();
+}
+
+function startSpecialStage(spId) {
+  const sp = specialStagesDB.find(s => s.id === spId);
+  if (!sp) return;
+
+  if (isAdminView) toggleAdminView(false);
+  closeSpecialStagesModal();
+
+  currentMode = 'special';
+  currentSpecialStageId = spId;
+
+  const badge = document.getElementById('lessonBadge');
+  badge.className = 'lesson-badge special';
+  badge.textContent = '✨ ด่านพิเศษ (ภารกิจท้าทาย)';
+  document.getElementById('lessonTitle').textContent = sp.title;
+
+  targetText = sp.text;
+  renderSidebar();
+  renderStageTabs();
+  resetStage();
+}
+
+function resetStage() {
+  clearInterval(timerInterval);
+  typedIndex = 0;
+  correctCount = 0;
+  mistakeLogs = [];
+  startTime = null;
+  inputEl.value = "";
+  document.getElementById('wpmVal').textContent = "0";
+  document.getElementById('accVal').textContent = "100%";
+  document.getElementById('errVal').textContent = "0";
+  document.getElementById('timeVal').textContent = "0s";
+  document.getElementById('resultModal').style.display = "none";
+  renderText();
+  highlightNextKey();
+  focusInput();
+}
+
+function renderText() {
+  typingBox.innerHTML = targetText.split('').map((ch, i) => {
+    let cls = 'char';
+    if (i === typedIndex) cls += ' current';
+    const displayChar = ch === ' ' ? '&nbsp;' : ch;
+    return `<span class="${cls}" id="c-${i}">${displayChar}</span>`;
+  }).join('');
+}
+
+function highlightNextKey() {
+  document.querySelectorAll('.key').forEach(k => {
+    k.classList.remove('target');
+    k.style.backgroundColor = '';
+    k.style.color = '';
+  });
+  if (typedIndex >= targetText.length) return;
+
+  const nextChar = targetText[typedIndex];
+  document.getElementById('nextKeyBadge').textContent = `ตัวถัดไป: "${nextChar === ' ' ? 'เว้นวรรค' : nextChar}"`;
+
+  let foundFinger = null;
+  let needShift = false;
+
+  KEYBOARD_ROWS.forEach(row => {
+    row.forEach(k => {
+      if (k.m === nextChar) foundFinger = k.f;
+      else if (k.s === nextChar) { foundFinger = k.f; needShift = true; }
+    });
+  });
+
+  document.querySelectorAll('.key').forEach(el => {
+    const f = el.dataset.finger;
+    if (el.dataset.main === nextChar || el.dataset.shift === nextChar) {
+      el.classList.add('target');
+      if (f && FINGER_ACTIVE_COLORS[f]) {
+        el.style.backgroundColor = FINGER_ACTIVE_COLORS[f];
+        el.style.color = '#0f172a';
+      }
+    }
+    if (needShift && el.dataset.main === 'Shift') {
+      el.classList.add('target');
+      el.style.backgroundColor = FINGER_ACTIVE_COLORS.lp;
+      el.style.color = '#0f172a';
+    }
+  });
+
+  if (foundFinger) {
+    document.getElementById('fingerHint').textContent =
+      `👆 ใช้ ${FINGER_NAMES[foundFinger]} ${needShift ? '+ กด Shift ค้างไว้' : ''}`;
+  }
+}
+
+function focusInput() {
+  if (!isAdminView) inputEl.focus();
+}
+
+function formatCharDisplay(ch) {
+  return ch === ' ' ? '␣ (วรรค)' : ch;
+}
+
+inputEl.addEventListener('input', () => {
+  if (isAdminView || typedIndex >= targetText.length) return;
+
+  if (!startTime) {
+    startTime = Date.now();
+    timerInterval = setInterval(updateStats, 500);
+  }
+
+  const val = inputEl.value;
+  const typedChar = val.slice(-1);
+  inputEl.value = "";
+  if (!typedChar) return;
+
+  const expectedChar = targetText[typedIndex];
+  const charEl = document.getElementById(`c-${typedIndex}`);
+  const isCorrect = typedChar === expectedChar;
+
+  document.querySelectorAll('.key').forEach(el => {
+    if (el.dataset.main === typedChar || el.dataset.shift === typedChar) {
+      const cls = isCorrect ? 'pressed' : 'wrong-press';
+      el.classList.add(cls);
+      setTimeout(() => el.classList.remove(cls), 150);
+    }
+  });
+
+  charEl.classList.remove('current');
+
+  if (isCorrect) {
+    charEl.classList.add('correct');
+    correctCount++;
+  } else {
+    charEl.classList.add('wrong');
+    charEl.title = `พิมพ์ "${typedChar}" แทน "${expectedChar}"`;
+    mistakeLogs.push({ index: typedIndex, expected: expectedChar, actual: typedChar });
+  }
+
+  typedIndex++;
+
+  if (typedIndex < targetText.length) {
+    document.getElementById(`c-${typedIndex}`).classList.add('current');
+    highlightNextKey();
+  } else {
+    finishStage();
+  }
+
+  updateStats();
+});
+
+function updateStats() {
+  const elapsedSec = startTime ? Math.max(1, Math.floor((Date.now() - startTime) / 1000)) : 0;
+  document.getElementById('timeVal').textContent = `${elapsedSec}s`;
+
+  const wpm = elapsedSec > 0 ? Math.round((correctCount / 5) / (elapsedSec / 60)) : 0;
+  document.getElementById('wpmVal').textContent = wpm;
+
+  const acc = typedIndex > 0 ? Math.round((correctCount / typedIndex) * 100) : 100;
+  document.getElementById('accVal').textContent = `${acc}%`;
+
+  document.getElementById('errVal').textContent = mistakeLogs.length;
+}
+
+function renderMistakeSummary() {
+  const section = document.getElementById('mistakeSection');
+  const listEl = document.getElementById('mistakeList');
+  const countLabel = document.getElementById('mistakeCountLabel');
+
+  if (mistakeLogs.length === 0) {
+    section.style.background = '#ecfdf5';
+    section.style.borderColor = '#a7f3d0';
+    section.querySelector('.mistake-title').style.color = '#047857';
+    countLabel.textContent = '0 ข้อผิดพลาด';
+    listEl.innerHTML = '<span style="color:#065f46; font-size:0.95rem;">🎉 ยอดเยี่ยม! ไม่พิมพ์ผิดเลยแม้แต่ตัวเดียว</span>';
+    return;
+  }
+
+  section.style.background = '#fff1f2';
+  section.style.borderColor = '#fecdd3';
+  section.querySelector('.mistake-title').style.color = '#be123c';
+  countLabel.textContent = `ทั้งหมด ${mistakeLogs.length} จุด`;
+
+  const freqMap = {};
+  mistakeLogs.forEach(item => {
+    const key = item.expected;
+    if (!freqMap[key]) freqMap[key] = { count: 0, typedList: [] };
+    freqMap[key].count++;
+    freqMap[key].typedList.push(formatCharDisplay(item.actual));
+  });
+
+  const sorted = Object.entries(freqMap).sort((a, b) => b[1].count - a[1].count);
+
+  listEl.innerHTML = sorted.map(([expected, info]) => `
+    <div class="mistake-tag">
+      ตัว <b>${formatCharDisplay(expected)}</b> ผิด ${info.count} ครั้ง
+      <small style="color:#64748b;">(กด ${info.typedList.join(', ')})</small>
+    </div>
+  `).join('');
+}
+
+function finishStage() {
+  clearInterval(timerInterval);
+  updateStats();
+  const wpm = parseInt(document.getElementById('wpmVal').textContent);
+  const acc = parseInt(document.getElementById('accVal').textContent);
+  const tier = getSpeedTier(wpm, acc);
+  const nextBtn = document.getElementById('nextStageBtn');
+
+  if (currentMode === 'special') {
+    const prog = getUserProgress();
+    const spKey = `sp-${currentSpecialStageId}`;
+    if (acc >= 80) {
+      prog[spKey] = true;
+      saveUserData();
+    }
+
+    document.getElementById('medalIcon').textContent = acc >= 80 ? "🏆" : "⚠️";
+    document.getElementById('resultTitle').textContent = acc >= 80 ? "พิชิตด่านพิเศษสำเร็จ!" : "ยังไม่ผ่านเกณฑ์ 80%";
+    document.getElementById('resultDesc').textContent = document.getElementById('lessonTitle').textContent;
+    document.getElementById('finalWpm').textContent = wpm;
+    document.getElementById('finalAcc').textContent = `${acc}%`;
+    document.getElementById('finalErr').textContent = `${mistakeLogs.length} ตัว`;
+
+    const modalRankEl = document.getElementById('modalRankBadge');
+    modalRankEl.innerHTML = currentUser.role === 'admin'
+      ? `<span class="rank-pill tier-gow">🔥 God of War</span>`
+      : `<span class="rank-pill ${tier.cls}">${tier.icon} ${tier.title}</span>`;
+
+    nextBtn.style.display = "inline-block";
+    nextBtn.textContent = "✨ เลือกด่านพิเศษอื่น";
+    renderMistakeSummary();
+    document.getElementById('resultModal').style.display = "flex";
+    return;
+  }
+
+  const prog = getUserProgress();
+  const recs = getUserRecords();
+  const stageStats = getUserStageStats();
+  const weakKeys = getUserWeakKeys();
+  const isPassed = acc >= 80;
+  const stageKey = `${currentLesson}-${currentStage}`;
+
+  if (isPassed) prog[stageKey] = true;
+
+  const prevStat = stageStats[stageKey];
+  if (!prevStat || wpm > prevStat.wpm || (wpm === prevStat.wpm && acc > prevStat.acc)) {
+    stageStats[stageKey] = { wpm, acc, passed: isPassed || prevStat?.passed };
+  } else if (isPassed) {
+    stageStats[stageKey].passed = true;
+  }
+
+  mistakeLogs.forEach(m => {
+    if (m.expected !== ' ') {
+      weakKeys[m.expected] = (weakKeys[m.expected] || 0) + 1;
+    }
+  });
+
+  if (acc > 90) {
+    const prev = recs[stageKey];
+    if (!prev || wpm > prev.wpm) {
+      recs[stageKey] = { wpm, acc, level: tier.level };
+    }
+  }
+  saveUserData();
+
+  renderSidebar();
+  renderStageTabs();
+  renderProfile();
+
+  const isNextLessonUnlocked = isLessonUnlocked(currentLesson + 1);
+  let icon = "⚠️", title = `ยังไม่ผ่านเกณฑ์ 80%`, desc = "ต้องได้ความแม่นยำ 80% ขึ้นไปจึงจะผ่านด่านนี้ ลองฝึกซ้ำอีกครั้งนะ";
+  if (isPassed) {
+    if (currentStage === 2) {
+      icon = "🏆";
+      title = `ผ่านการวัดผล ${CURRICULUM[currentLesson].title}!`;
+      desc = currentLesson < CURRICULUM.length - 1
+        ? `ปลดล็อกบทเรียนที่ ${currentLesson + 2} เรียบร้อยแล้ว!`
+        : "สุดยอด! คุณเรียนจบครบทั้ง 20 บทเรียนแล้ว สามารถลองท้าทายใน 'ด่านพิเศษ' ได้เลย";
+    } else {
+      icon = "⭐";
+      title = `ผ่าน${STAGE_META[currentStage].name}!`;
+      desc = "ทำได้ดีมาก ไปลุยด่านย่อยถัดไปกันเลย";
+    }
+  } else if (currentStage === 2 && !isNextLessonUnlocked) {
+    desc = `ต้องได้ความแม่นยำ 80% ขึ้นไปในด่านที่ 3 จึงจะปลดล็อกบทเรียนที่ ${currentLesson + 2} ได้`;
+  }
+
+  document.getElementById('medalIcon').textContent = icon;
+  document.getElementById('resultTitle').textContent = title;
+  document.getElementById('resultDesc').textContent = desc;
+  document.getElementById('finalWpm').textContent = wpm;
+  document.getElementById('finalAcc').textContent = `${acc}%`;
+  document.getElementById('finalErr').textContent = `${mistakeLogs.length} ตัว`;
+
+  const modalRankEl = document.getElementById('modalRankBadge');
+  modalRankEl.innerHTML = currentUser.role === 'admin'
+    ? `<span class="rank-pill tier-gow">🔥 God of War</span>`
+    : `<span class="rank-pill ${tier.cls}">${tier.icon} ${tier.title}</span>`;
+
+  if (currentStage < 2) {
+    nextBtn.style.display = "inline-block";
+    nextBtn.textContent = "ด่านย่อยถัดไป ➡️";
+  } else if (currentLesson < CURRICULUM.length - 1 && isNextLessonUnlocked) {
+    nextBtn.style.display = "inline-block";
+    nextBtn.textContent = `ไปบทเรียนที่ ${currentLesson + 2} ➡️`;
+  } else if (currentLesson === CURRICULUM.length - 1 && isPassed) {
+    nextBtn.style.display = "inline-block";
+    nextBtn.textContent = "✨ ไปหน้าด่านพิเศษ";
+  } else {
+    nextBtn.style.display = "none";
+  }
+
+  renderMistakeSummary();
+  document.getElementById('resultModal').style.display = "flex";
+}
+
+function goNextStage() {
+  if (currentMode === 'special') {
+    document.getElementById('resultModal').style.display = "none";
+    openSpecialStagesModal();
+    return;
+  }
+  if (currentStage < 2) {
+    selectLesson(currentLesson, currentStage + 1);
+  } else if (currentLesson < CURRICULUM.length - 1 && isLessonUnlocked(currentLesson + 1)) {
+    selectLesson(currentLesson + 1, 0);
+  } else if (currentLesson === CURRICULUM.length - 1) {
+    document.getElementById('resultModal').style.display = "none";
+    openSpecialStagesModal();
+  } else {
+    document.getElementById('resultModal').style.display = "none";
+  }
+}
+
+// --- SPECIAL STAGES MODAL & ADMIN MANAGEMENT ---
+function openSpecialStagesModal() {
+  renderSpecialStagesGrid();
+  document.getElementById('specialStagesModal').style.display = 'flex';
+}
+
+function closeSpecialStagesModal() {
+  document.getElementById('specialStagesModal').style.display = 'none';
+}
+
+function openAdminSpecialManager() {
+  closeSpecialStagesModal();
+  toggleAdminView(true);
+  switchAdminTab(4);
+}
+
+function renderSpecialStagesGrid() {
+  const grid = document.getElementById('specialStagesGrid');
+  const prog = getUserProgress();
+  const themes = [
+    { grad: "linear-gradient(135deg, #ec4899, #f43f5e)", icon: "🌟" },
+    { grad: "linear-gradient(135deg, #3b82f6, #4f46e5)", icon: "🚀" },
+    { grad: "linear-gradient(135deg, #10b981, #0d9488)", icon: "🌿" },
+    { grad: "linear-gradient(135deg, #f59e0b, #ea580c)", icon: "🔥" },
+    { grad: "linear-gradient(135deg, #8b5cf6, #6d28d9)", icon: "👑" },
+    { grad: "linear-gradient(135deg, #06b6d4, #0284c7)", icon: "💎" }
+  ];
+
+  if (specialStagesDB.length === 0) {
+    grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:30px; color:var(--muted);">ยังไม่มีด่านพิเศษในขณะนี้</div>`;
+    return;
+  }
+
+  grid.innerHTML = specialStagesDB.map((sp, idx) => {
+    const th = themes[idx % themes.length];
+    const isCleared = Boolean(prog[`sp-${sp.id}`]);
+    const coverHtml = sp.image
+      ? `<img src="${sp.image}" alt="${sp.title}" class="sp-cover-img">`
+      : `<div class="sp-cover-grad" style="background:${th.grad};">${th.icon}</div>`;
+
+    return `
+      <div class="sp-card">
+        <div>
+          <div style="position:relative;">
+            ${coverHtml}
+            <span style="position:absolute; top:10px; left:10px; background:rgba(255,255,255,0.95); color:#0f172a; font-size:0.78rem; font-weight:800; padding:3px 10px; border-radius:999px;">
+              ด่านพิเศษ #${idx + 1}
+            </span>
+            ${isCleared ? `<span style="position:absolute; top:10px; right:10px; background:#10b981; color:white; font-size:0.78rem; font-weight:800; padding:3px 10px; border-radius:999px;">✅ ผ่านแล้ว</span>` : ''}
+          </div>
+          <div class="sp-card-body">
+            <h4 class="sp-card-title">${sp.title}</h4>
+            <p class="sp-card-desc">${sp.text}</p>
+          </div>
+        </div>
+        <div class="sp-card-footer">
+          <button class="sp-play-btn" style="background:${th.grad};" onclick="startSpecialStage(${sp.id})">
+            เริ่มฝึกพิมพ์ด่านนี้ ▶️
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function previewSpecialImage(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(evt) {
+    spUploadedImageBase64 = evt.target.result;
+    document.getElementById('spImagePreview').src = spUploadedImageBase64;
+    document.getElementById('spImagePreviewWrap').style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearSpecialImage() {
+  spUploadedImageBase64 = "";
+  document.getElementById('spImageFileInput').value = "";
+  document.getElementById('spImagePreviewWrap').style.display = 'none';
+}
+
+function saveSpecialStage(e) {
+  e.preventDefault();
+  const editId = document.getElementById('spEditId').value;
+  const title = document.getElementById('spTitleInput').value.trim();
+  const text = document.getElementById('spTextInput').value.trim().replace(/\s+/g, ' ');
+
+  if (editId) {
+    const idx = specialStagesDB.findIndex(s => s.id === Number(editId));
+    if (idx !== -1) {
+      specialStagesDB[idx].title = title;
+      specialStagesDB[idx].text = text;
+      specialStagesDB[idx].image = spUploadedImageBase64;
+    }
+  } else {
+    specialStagesDB.push({
+      id: Date.now(),
+      title,
+      text,
+      image: spUploadedImageBase64
+    });
+  }
+
+  saveSpecialStagesDB();
+  resetSpecialForm();
+  renderAdminSpecialList();
+  alert('บันทึกข้อมูลด่านพิเศษเรียบร้อยแล้ว');
+}
+
+function editSpecialStage(id) {
+  const sp = specialStagesDB.find(s => s.id === id);
+  if (!sp) return;
+
+  document.getElementById('spFormHeading').textContent = '✏️ แก้ไขด่านพิเศษ';
+  document.getElementById('spEditId').value = sp.id;
+  document.getElementById('spTitleInput').value = sp.title;
+  document.getElementById('spTextInput').value = sp.text;
+  document.getElementById('spCancelEditBtn').style.display = 'inline-block';
+
+  if (sp.image) {
+    spUploadedImageBase64 = sp.image;
+    document.getElementById('spImagePreview').src = sp.image;
+    document.getElementById('spImagePreviewWrap').style.display = 'block';
+  } else {
+    clearSpecialImage();
+  }
+}
+
+function resetSpecialForm() {
+  document.getElementById('spFormHeading').textContent = '✨ เพิ่มด่านพิเศษใหม่';
+  document.getElementById('spEditId').value = '';
+  document.getElementById('spTitleInput').value = '';
+  document.getElementById('spTextInput').value = '';
+  document.getElementById('spCancelEditBtn').style.display = 'none';
+  clearSpecialImage();
+}
+
+function deleteSpecialStage(id) {
+  if (!confirm('ต้องการลบด่านพิเศษนี้ใช่หรือไม่?')) return;
+  specialStagesDB = specialStagesDB.filter(s => s.id !== id);
+  saveSpecialStagesDB();
+  renderAdminSpecialList();
+}
+
+function renderAdminSpecialList() {
+  const listEl = document.getElementById('adminSpecialList');
+  document.getElementById('spTotalCount').textContent = specialStagesDB.length;
+
+  if (specialStagesDB.length === 0) {
+    listEl.innerHTML = `<div style="text-align:center; padding:20px; color:var(--muted);">ยังไม่มีด่านพิเศษ</div>`;
+    return;
+  }
+
+  listEl.innerHTML = specialStagesDB.map((sp, idx) => `
+    <div style="background:white; border:1px solid #cbd5e1; border-radius:12px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center; gap:10px;">
+      <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+        ${sp.image
+          ? `<img src="${sp.image}" style="width:44px; height:44px; border-radius:8px; object-fit:cover; flex-shrink:0;">`
+          : `<div style="width:44px; height:44px; border-radius:8px; background:#eff6ff; color:var(--primary); display:flex; align-items:center; justify-content:center; font-weight:800; flex-shrink:0;">#${idx + 1}</div>`}
+        <div style="min-width:0;">
+          <div style="font-weight:700; font-size:0.95rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${sp.title}</div>
+          <div style="font-size:0.82rem; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${sp.text}</div>
+        </div>
+      </div>
+      <div style="display:flex; gap:5px; flex-shrink:0;">
+        <button type="button" class="btn-view-ind" onclick="startSpecialStage(${sp.id})">▶️ เล่น</button>
+        <button type="button" class="btn-secondary" style="padding:4px 9px; font-size:0.82rem;" onclick="editSpecialStage(${sp.id})">แก้ไข</button>
+        <button type="button" class="btn-del" onclick="deleteSpecialStage(${sp.id})">ลบ</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// --- ADMIN PANEL FUNCTIONS ---
+function toggleAdminView(forceState) {
+  if (!currentUser || (currentUser.role !== 'admin' && currentUser.role !== 'teacher')) return;
+  isAdminView = typeof forceState === 'boolean' ? forceState : !isAdminView;
+
+  document.getElementById('typingWorkspace').style.display = isAdminView ? 'none' : 'block';
+  document.getElementById('adminWorkspace').style.display = isAdminView ? 'block' : 'none';
+  renderSidebar();
+
+  if (isAdminView) {
+    switchAdminTab(0);
+  } else {
+    focusInput();
+  }
+}
+
+function switchAdminTab(tabIdx) {
+  [0, 1, 2, 3, 4].forEach(i => {
+    document.getElementById(`adTab-${i}`).classList.toggle('active', i === tabIdx);
+    document.getElementById(`adminSec-${i}`).style.display = i === tabIdx ? 'block' : 'none';
+  });
+  if (tabIdx === 1) renderTrainingTable();
+  if (tabIdx === 2) populateIndividualStudentDropdown();
+  if (tabIdx === 3) renderUsersTable();
+  if (tabIdx === 4) { resetSpecialForm(); renderAdminSpecialList(); }
+}
+
+function addStudentUser(e) {
+  e.preventDefault();
+  const id = document.getElementById('stuIdInput').value.trim();
+  const name = document.getElementById('stuNameInput').value.trim();
+  const grade = document.getElementById('stuGradeInput').value;
+  const number = document.getElementById('stuNoInput').value.trim();
+
+  if (usersDB.some(u => u.id === id)) {
+    alert(`รหัสผู้ใช้ "${id}" มีอยู่ในระบบแล้ว กรุณาใช้รหัสอื่น`);
+    return;
+  }
+
+  usersDB.push({ id, name, role: "student", grade, number, password: id });
+  saveUsersDB();
+  e.target.reset();
+  alert(`เพิ่มนักเรียน "${name}" เรียบร้อยแล้ว (รหัสผ่านเริ่มต้น: ${id})`);
+}
+
+function addTeacherUser(e) {
+  e.preventDefault();
+  if (currentUser.role !== 'admin') {
+    alert("เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถเพิ่มรายชื่อครูได้");
+    return;
+  }
+
+  const id = document.getElementById('teaIdInput').value.trim();
+  const name = document.getElementById('teaNameInput').value.trim();
+
+  if (usersDB.some(u => u.id === id)) {
+    alert(`รหัสผู้ใช้ "${id}" มีอยู่ในระบบแล้ว กรุณาใช้รหัสอื่น`);
+    return;
+  }
+
+  usersDB.push({ id, name, role: "teacher", grade: "-", number: "-", password: id });
+  saveUsersDB();
+  e.target.reset();
+  alert(`เพิ่มครูผู้ช่วย "${name}" เรียบร้อยแล้ว (รหัสผ่านเริ่มต้น: ${id})`);
+}
+
+function renderUsersTable() {
+  const filter = document.getElementById('userTableFilter').value;
+  const tbody = document.getElementById('usersTableBody');
+  const isAdmin = currentUser.role === 'admin';
+
+  const filtered = usersDB.filter(u => {
+    if (filter === 'ALL') return true;
+    if (filter === 'TEACHER') return u.role === 'admin' || u.role === 'teacher';
+    if (filter === 'STUDENT') return u.role === 'student';
+    return u.role === 'student' && u.grade === filter;
+  });
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:18px; color:var(--muted);">ไม่พบข้อมูลตามเงื่อนไขที่เลือก</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(u => {
+    const isTeacherRow = u.role === 'admin' || u.role === 'teacher';
+    const canEditRow = isAdmin || u.role === 'student' || u.id === currentUser.id;
+    const canDeleteRow = !u.isRoot && (isAdmin || u.role === 'student');
+
+    const roleBadge = isTeacherRow
+      ? `<span class="role-badge role-teacher">${u.role === 'admin' ? 'Admin' : 'ครูผู้ช่วย'}</span>`
+      : `<span class="role-badge role-student">นักเรียน</span>`;
+
+    return `
+      <tr>
+        <td>${roleBadge}</td>
+        <td><input class="cell-input" value="${u.id}" ${(u.isRoot || !canEditRow) ? 'disabled' : ''} onchange="updateUserField('${u.id}', 'id', this.value)"></td>
+        <td><input class="cell-input" value="${u.name}" ${!canEditRow ? 'disabled' : ''} onchange="updateUserField('${u.id}', 'name', this.value)"></td>
+        <td>
+          ${isTeacherRow ? '-' : `
+            <select class="cell-input" ${!canEditRow ? 'disabled' : ''} onchange="updateUserField('${u.id}', 'grade', this.value)">
+              ${['ป.1','ป.2','ป.3','ป.4','ป.5','ป.6','ม.1','ม.2','ม.3'].map(g =>
+                `<option value="${g}" ${u.grade === g ? 'selected' : ''}>${g}</option>`
+              ).join('')}
+            </select>
+          `}
+        </td>
+        <td>
+          ${isTeacherRow ? '-' : `<input type="number" class="cell-input" style="width:65px;" ${!canEditRow ? 'disabled' : ''} value="${u.number}" onchange="updateUserField('${u.id}', 'number', this.value)">`}
+        </td>
+        <td><input class="cell-input" value="${canEditRow ? u.password : '••••••'}" ${!canEditRow ? 'disabled' : ''} onchange="updateUserField('${u.id}', 'password', this.value)"></td>
+        <td style="text-align:center;">
+          ${u.isRoot ? '<span style="font-size:0.8rem; color:var(--muted);">หลัก</span>' : (canDeleteRow ? `<button class="btn-del" onclick="deleteUser('${u.id}')">ลบ</button>` : '-')}
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function updateUserField(oldId, field, newVal) {
+  const trimmed = newVal.trim();
+  if (!trimmed) {
+    renderUsersTable();
+    return;
+  }
+  const userObj = usersDB.find(u => u.id === oldId);
+  if (!userObj) return;
+
+  if (field === 'id' && trimmed !== oldId) {
+    if (usersDB.some(u => u.id === trimmed)) {
+      alert(`รหัส "${trimmed}" ซ้ำกับผู้ใช้อื่นในระบบ`);
+      renderUsersTable();
+      return;
+    }
+    if (allProgressDB[oldId]) { allProgressDB[trimmed] = allProgressDB[oldId]; delete allProgressDB[oldId]; }
+    if (allRecordsDB[oldId]) { allRecordsDB[trimmed] = allRecordsDB[oldId]; delete allRecordsDB[oldId]; }
+    if (allStageStatsDB[oldId]) { allStageStatsDB[trimmed] = allStageStatsDB[oldId]; delete allStageStatsDB[oldId]; }
+    if (allWeakKeysDB[oldId]) { allWeakKeysDB[trimmed] = allWeakKeysDB[oldId]; delete allWeakKeysDB[oldId]; }
+    saveUserData();
+  }
+
+  userObj[field] = trimmed;
+  saveUsersDB();
+
+  if (currentUser.id === userObj.id) {
+    document.getElementById('profileDisplayName').textContent = currentUser.name;
+  }
+}
+
+function deleteUser(id) {
+  if (!confirm(`ต้องการลบผู้ใช้งานรหัส "${id}" ใช่หรือไม่?`)) return;
+  usersDB = usersDB.filter(u => u.id !== id);
+  saveUsersDB();
+  renderUsersTable();
+}
+
+function renderTrainingTable() {
+  const filter = document.getElementById('trainingFilter').value;
+  const tbody = document.getElementById('trainingTableBody');
+
+  const students = usersDB
+    .filter(u => u.role === 'student' && (filter === 'ALL' || u.grade === filter))
+    .sort((a, b) => a.grade.localeCompare(b.grade) || (parseInt(a.number) || 0) - (parseInt(b.number) || 0));
+
+  if (students.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:18px; color:var(--muted);">ยังไม่มีรายชื่อนักเรียนในระดับชั้นนี้</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = students.map(stu => {
+    const prog = allProgressDB[stu.id] || {};
+    const recs = allRecordsDB[stu.id] || {};
+    const medal = getGradeRankingInfo(stu.id);
+
+    let unlockedLessons = 1;
+    for (let i = 0; i < CURRICULUM.length - 1; i++) {
+      if (prog[`${i}-2`]) unlockedLessons++;
+      else break;
+    }
+
+    const recValues = Object.values(recs);
+    let maxWpm = 0;
+    recValues.forEach(r => { if (r.wpm > maxWpm) maxWpm = r.wpm; });
+
+    const tierHtml = recValues.length === 0
+      ? `<span class="stage-rank-badge tier-0">ยังไม่จัดอันดับ</span>`
+      : (() => {
+          const t = getSpeedTier(maxWpm, 100);
+          return `<span class="stage-rank-badge ${t.cls}">${t.icon} ${t.title}</span>`;
+        })();
+
+    const medalIcon = medal ? ` ${medal.icon}` : '';
+
+    return `
+      <tr>
+        <td>${stu.id}</td>
+        <td><strong>${stu.name}</strong>${medalIcon}</td>
+        <td><strong>${stu.grade}</strong></td>
+        <td>${stu.number}</td>
+        <td>บทที่ ${unlockedLessons} / ${CURRICULUM.length}</td>
+        <td><strong style="color:var(--primary);">${maxWpm}</strong> คำ/นาที</td>
+        <td>${tierHtml}</td>
+        <td style="text-align:center;">
+          <button class="btn-view-ind" onclick="openIndividualReport('${stu.id}')">🔍 ดูรายบุคคล</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// --- INDIVIDUAL STUDENT REPORT ---
+function openIndividualReport(studentId) {
+  selectedReportStudentId = studentId;
+  document.getElementById('indGradeSelect').value = 'ALL';
+  switchAdminTab(2);
+}
+
+function populateIndividualStudentDropdown() {
+  const gradeFilter = document.getElementById('indGradeSelect').value;
+  const selectEl = document.getElementById('indStudentSelect');
+
+  const students = usersDB
+    .filter(u => u.role === 'student' && (gradeFilter === 'ALL' || u.grade === gradeFilter))
+    .sort((a, b) => a.grade.localeCompare(b.grade) || (parseInt(a.number) || 0) - (parseInt(b.number) || 0));
+
+  if (students.length === 0) {
+    selectEl.innerHTML = `<option value="">-- ไม่มีรายชื่อนักเรียน --</option>`;
+    return;
+  }
+
+  selectEl.innerHTML = students.map(s =>
+    `<option value="${s.id}" ${s.id === selectedReportStudentId ? 'selected' : ''}>${s.grade} เลขที่ ${s.number} - ${s.name} (${s.id})</option>`
+  ).join('');
+
+  if (!selectedReportStudentId || !students.some(s => s.id === selectedReportStudentId)) {
+    selectedReportStudentId = students[0].id;
+  }
+  selectEl.value = selectedReportStudentId;
+  renderIndividualReport(selectedReportStudentId);
+}
+
+function renderIndividualReport(studentId) {
+  if (!studentId) return;
+  selectedReportStudentId = studentId;
+  const stu = usersDB.find(u => u.id === studentId);
+  if (!stu) return;
+
+  const prog = allProgressDB[stu.id] || {};
+  const recs = allRecordsDB[stu.id] || {};
+  const stats = allStageStatsDB[stu.id] || {};
+  const weakKeys = allWeakKeysDB[stu.id] || {};
+  const medal = getGradeRankingInfo(stu.id);
+
+  document.getElementById('repStuName').textContent = stu.name;
+  document.getElementById('repStuId').textContent = stu.id;
+  document.getElementById('repStuGrade').textContent = stu.grade;
+  document.getElementById('repStuNo').textContent = stu.number;
+  document.getElementById('repStuClassRankLine').textContent = medal ? `${medal.icon} ${medal.text}` : '';
+
+  let completedLessons = 0;
+  for (let i = 0; i < CURRICULUM.length; i++) {
+    if (prog[`${i}-2`]) completedLessons++;
+  }
+
+  const recValues = Object.values(recs);
+  let maxWpm = 0;
+  recValues.forEach(r => { if (r.wpm > maxWpm) maxWpm = r.wpm; });
+
+  const statValues = Object.values(stats);
+  const avgAcc = statValues.length > 0
+    ? Math.round(statValues.reduce((sum, s) => sum + s.acc, 0) / statValues.length)
+    : null;
+
+  const tier = recValues.length > 0 ? getSpeedTier(maxWpm, 100) : getSpeedTier(0, 0);
+
+  document.getElementById('repStuAvatar').textContent = medal ? medal.icon : (recValues.length > 0 ? tier.icon : '🎓');
+  document.getElementById('repSumProgress').textContent = `ผ่านแล้ว ${completedLessons} / ${CURRICULUM.length} บทเรียน`;
+  document.getElementById('repSumMaxWpm').textContent = `${maxWpm} คำ/นาที`;
+  document.getElementById('repSumAvgAcc').textContent = avgAcc !== null ? `${avgAcc}%` : 'ยังไม่มีข้อมูล';
+  document.getElementById('repSumTier').textContent = `${tier.icon} ${tier.title}`;
+
+  const weakSorted = Object.entries(weakKeys).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  document.getElementById('repSumWeakKeys').innerHTML = weakSorted.length > 0
+    ? `<strong>จุดที่ควรฝึกเพิ่มเติม:</strong> ` + weakSorted.map(([ch, cnt]) => `ตัว "${ch}" (${cnt} ครั้ง)`).join(', ')
+    : `<strong>จุดที่ควรฝึกเพิ่มเติม:</strong> ยังไม่มีรายการพิมพ์ผิดสะสม`;
+
+  const tbody = document.getElementById('repLessonsTbody');
+  tbody.innerHTML = CURRICULUM.map((lesson, lIdx) => {
+    const unlocked = isLessonUnlocked(lIdx, stu.id);
+
+    const renderCell = (sIdx) => {
+      const st = stats[`${lIdx}-${sIdx}`];
+      const rc = recs[`${lIdx}-${sIdx}`];
+      if (st) {
+        const badge = rc ? ` ${getSpeedTier(rc.wpm, rc.acc).icon}` : '';
+        const statusIcon = st.passed ? '✅' : '⚠️';
+        return `${statusIcon} <strong>${st.wpm}</strong> คำ/น. (${st.acc}%)${badge}`;
+      }
+      if (!unlocked) return `<span style="color:#94a3b8;">🔒 ล็อก</span>`;
+      return `<span style="color:#64748b;">- รอฝึก -</span>`;
+    };
+
+    return `
+      <tr>
+        <td><strong>${lesson.title}</strong> <small style="color:var(--muted);">(${lesson.keys})</small></td>
+        <td style="text-align:center;">${renderCell(0)}</td>
+        <td style="text-align:center;">${renderCell(1)}</td>
+        <td style="text-align:center;">${renderCell(2)}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function exportReportPDF() {
+  const stu = usersDB.find(u => u.id === selectedReportStudentId);
+  const sourceEl = document.getElementById('printableReportArea');
+  const btnPdf = document.getElementById('btnExportPdf');
+  const filename = stu
+    ? `รายงานผลการฝึกพิมพ์_${stu.grade}_เลขที่${stu.number}_${stu.name}.pdf`
+    : 'รายงานผลการฝึกพิมพ์_นิ้วพริ้ว.pdf';
+
+  if (typeof html2pdf === 'undefined') {
+    window.print();
+    return;
+  }
+
+  const origText = btnPdf.innerHTML;
+  btnPdf.innerHTML = '⏳ กำลังสร้างไฟล์ PDF...';
+  btnPdf.disabled = true;
+
+  const cloneWrapper = document.createElement('div');
+  cloneWrapper.style.position = 'fixed';
+  cloneWrapper.style.left = '-10000px';
+  cloneWrapper.style.top = '0';
+  cloneWrapper.style.width = '820px';
+  cloneWrapper.style.background = '#ffffff';
+  cloneWrapper.style.padding = '12px';
+
+  const clonedReport = sourceEl.cloneNode(true);
+  clonedReport.style.width = '100%';
+  clonedReport.style.boxShadow = 'none';
+  cloneWrapper.appendChild(clonedReport);
+  document.body.appendChild(cloneWrapper);
+
+  const opt = {
+    margin: [6, 6, 6, 6],
+    filename: filename,
+    image: { type: 'jpeg', quality: 0.98 },
+    html2canvas: {
+      scale: 2,
+      useCORS: true,
+      backgroundColor: '#ffffff',
+      windowWidth: 850
+    },
+    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+    pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+  };
+
+  html2pdf().set(opt).from(clonedReport).save().then(() => {
+    document.body.removeChild(cloneWrapper);
+    btnPdf.innerHTML = origText;
+    btnPdf.disabled = false;
+  }).catch(() => {
+    if (document.body.contains(cloneWrapper)) document.body.removeChild(cloneWrapper);
+    btnPdf.innerHTML = origText;
+    btnPdf.disabled = false;
+    window.print();
+  });
+}
+
+// --- REALTIME FIRESTORE SYNC & BOOT ---
+function initFirestoreRealtimeSync() {
+  if (!isFirebaseReady || !db) {
+    setCloudStatus('offline', '🟠 Local Mode');
+    return;
+  }
+
+  // 1. Sync Users list
+  db.collection('niewpriw_system').doc('users').onSnapshot(doc => {
+    if (doc.exists && Array.isArray(doc.data().list)) {
+      usersDB = doc.data().list;
+      localStorage.setItem('niewpriw_users_db', JSON.stringify(usersDB));
+      if (isAdminView) {
+        renderUsersTable();
+        renderTrainingTable();
+      }
+    } else {
+      // Seed initial users if Firestore is empty
+      saveUsersDB();
+    }
+    setCloudStatus('online');
+  }, err => {
+    console.warn("Users snapshot error:", err);
+    setCloudStatus('offline', '⚠️ Rule Error');
+  });
+
+  // 2. Sync Special Stages
+  db.collection('niewpriw_system').doc('special_stages').onSnapshot(doc => {
+    if (doc.exists && Array.isArray(doc.data().list)) {
+      specialStagesDB = doc.data().list;
+      localStorage.setItem('niewpriw_special_stages', JSON.stringify(specialStagesDB));
+      if (isAdminView) renderAdminSpecialList();
+      if (document.getElementById('specialStagesModal').style.display === 'flex') {
+        renderSpecialStagesGrid();
+      }
+    } else {
+      saveSpecialStagesDB();
+    }
+  });
+
+  // 3. Sync All Student Progress & Stats (for multi-device & Teacher/Admin reports)
+  db.collection('niewpriw_user_data').onSnapshot(snapshot => {
+    snapshot.forEach(doc => {
+      const uid = doc.id;
+      const d = doc.data();
+      allProgressDB[uid] = d.progress || {};
+      allRecordsDB[uid] = d.records || {};
+      allStageStatsDB[uid] = d.stageStats || {};
+      allWeakKeysDB[uid] = d.weakKeys || {};
+    });
+    localStorage.setItem('niewpriw_all_progress', JSON.stringify(allProgressDB));
+    localStorage.setItem('niewpriw_all_records', JSON.stringify(allRecordsDB));
+    localStorage.setItem('niewpriw_all_stage_stats', JSON.stringify(allStageStatsDB));
+    localStorage.setItem('niewpriw_all_weak_keys', JSON.stringify(allWeakKeysDB));
+
+    if (currentUser) {
+      renderProfile();
+      renderSidebar();
+      renderStageTabs();
+      if (isAdminView) {
+        renderTrainingTable();
+        if (selectedReportStudentId) renderIndividualReport(selectedReportStudentId);
+      }
+    }
+  });
+}
+
+(function boot() {
+  initFirestoreRealtimeSync();
+  const savedUid = sessionStorage.getItem('niewpriw_session_uid');
+  if (savedUid) {
+    const found = usersDB.find(u => u.id === savedUid);
+    if (found) {
+      currentUser = found;
+      enterApp();
+    }
+  }
+})();
+</script>
+</body>
+</html>
